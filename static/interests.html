@@ -9,7 +9,7 @@
   <script src="theme.js"></script>
 </head>
 <body>
-  <main class="page narrow">
+  <main class="page">
     <header>
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
       <nav>
@@ -31,8 +31,9 @@
       <form id="form" hidden>
         <p id="step" class="step" hidden>Step 2 of 2</p>
         <h1 id="title">Your interests</h1>
-        <p class="hint">Ads that match go under For you. The rest are kept in Everything else.</p>
-        <div class="group"><fieldset id="topics" class="chips" aria-label="Topics"></fieldset></div>
+        <p class="hint lead">Ads that match go under For you. The rest are kept in Everything else.</p>
+        <fieldset id="topics" class="tiles" aria-label="Topics"></fieldset>
+        <div class="pair">
         <div class="group">
           <label for="keywords">Your own keywords</label>
           <p class="hint">A hobby, a brand, anything. Press Enter after each one.</p>
@@ -43,17 +44,19 @@
           <p class="hint">Their ads are still skipped, but never saved.</p>
           <div class="tags"><input id="blocked" autocomplete="off" placeholder="Add an advertiser"></div>
         </div>
+        </div>
         <div id="savingGroup" class="group setting" hidden>
           <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
           <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
         </div>
         <p id="savingNote" class="note" role="status"></p>
-        <div class="finish">
-          <button id="save" class="primary">Save interests</button>
-          <a id="later" class="button" href="ads.html" hidden>Skip for now</a>
-          <p id="saved" class="note" role="status"></p>
-        </div>
       </form>
+      <div class="foot">
+      <div id="finish" class="finish" hidden>
+        <button id="save" class="primary" form="form">Save interests</button>
+        <a id="later" class="button" href="ads.html" hidden>Skip for now</a>
+        <p id="saved" class="note" role="status"></p>
+      </div>
       <details id="closing" class="closing">
         <summary>Delete your account</summary>
         <p>This removes your account, interests and every saved ad for good.</p>
@@ -65,6 +68,7 @@
         </form>
         <p id="closeNote" class="note" role="status"></p>
       </details>
+      </div>
     </div>
     <div id="gone" class="empty" hidden><h1>Your account is deleted</h1><p>SkipStash still skips YouTube ads, including in Shorts.</p></div>
   </main>

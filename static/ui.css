@@ -108,7 +108,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .group .hint + .button, #ready .button { margin-top: 14px; }
 
 /* Pages */
-.page { max-width: 1240px; margin: 0 auto; padding: 24px 32px 96px; }
+.page { max-width: 1760px; margin: 0 auto; padding: 24px 56px 40px; }
 .page > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }
 .page nav { display: flex; gap: 10px; align-items: center; }
 .menu { position: relative; }
@@ -171,9 +171,29 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .narrow h1 + .hint { margin-top: 10px; font-size: 18px; }
 .group { margin-top: 44px; }
 .group label + .hint { margin: 2px 0 14px; }
-.finish { display: flex; align-items: center; gap: 12px; position: sticky; bottom: 0; padding: 18px 0; margin-top: 28px; background: linear-gradient(transparent, var(--page) 30%); }
+.lead { margin-top: 10px; font-size: 18px; }
+/* Topics are picture tiles in the same colors as the ads: pale until picked */
+.tiles { border: 0; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.tiles label { position: relative; min-height: 148px; border-radius: 22px; padding: 16px 18px; display: flex; align-items: flex-end; cursor: pointer; background: color-mix(in srgb, var(--bg) 17%, var(--page)); font: 800 21px/1.05 Anybody, sans-serif; transition: background .2s, color .2s, transform .25s var(--glide); }
+.tiles label:hover { background: color-mix(in srgb, var(--bg) 34%, var(--page)); }
+.tiles label:active { transform: scale(.97); }
+.tiles label:has(:checked) { background: var(--bg); color: var(--fg); }
+.tiles label:has(:focus-visible) { outline: 3px solid var(--marker); outline-offset: 3px; }
+.tiles img { position: absolute; top: 10px; right: 14px; width: 98px; height: 98px; transform: scale(.9); transform-origin: 60% 60%; transition: transform .35s var(--glide); }
+.tiles label:hover img { transform: scale(1); }
+.tiles label:has(:checked) img { transform: scale(1.06) rotate(-5deg); }
+.tiles input { appearance: none; position: absolute; top: 14px; left: 14px; width: 30px; height: 30px; margin: 0; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--ink) 26%, transparent); cursor: pointer; outline: none; transition: transform .25s var(--glide); }
+.tiles input:checked { border: 0; transform: scale(1.08); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b8043' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 18px no-repeat; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.tiles ~ .pair .group { margin-top: 34px; }
+.foot { display: flex; justify-content: space-between; align-items: center; gap: 24px; position: sticky; bottom: 0; padding: 22px 0 18px; margin-top: 16px; background: linear-gradient(transparent, var(--page) 30%); }
+.foot:has(details[open]) { position: static; align-items: flex-start; }
+.finish { display: flex; align-items: center; gap: 12px; }
 .step { color: var(--green); font-weight: 650; margin-bottom: 8px; }
-.closing { margin-top: 40px; color: var(--soft); }
+/* My Ads filter */
+.filter { display: flex; align-items: center; gap: 16px; }
+.filter > span { color: var(--soft); font-weight: 600; flex: none; }
+.closing { color: var(--soft); }
 .closing summary { cursor: pointer; font-weight: 600; width: fit-content; }
 .closing > * + * { margin-top: 14px; max-width: 420px; }
 .closing .button, .closing button { margin-top: 14px; }
@@ -199,8 +219,11 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .wall > div > div:nth-child(3n + 2) { translate: 0 34%; }
 
 @media (max-width: 860px) { .join { grid-template-columns: 1fr; } .wall { display: none; } }
+@media (min-width: 621px) and (max-width: 1100px) { .page { padding-inline: 32px; } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
-  .page { padding: 18px 18px 80px; } .page > header { margin-bottom: 28px; } h1 { font-size: 32px; }
+  .pair { grid-template-columns: 1fr; } .filter { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .tiles { grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 24px; } .tiles label { min-height: 116px; padding: 12px 14px; font-size: 17px; } .tiles img { width: 74px; height: 74px; right: 10px; } .tiles input { top: 10px; left: 10px; width: 26px; height: 26px; }
+  .page { padding: 18px 18px 40px; } .page > header { margin-bottom: 28px; } h1 { font-size: 32px; }
   .heading .setting { width: 100%; }
   .page > header .brand { font-size: 0; gap: 0; }
   .tabs { width: 100%; font-size: 14px; white-space: nowrap; } .tabs button { flex: 1; padding: 9px 6px; } .search { max-width: none; margin: 0; }

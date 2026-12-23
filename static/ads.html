@@ -42,7 +42,10 @@
           <input id="search" type="search" placeholder="Search your ads">
         </div>
       </div>
-      <div id="topics" class="chips" role="group" aria-label="Topics"></div>
+      <div id="filter" class="filter" hidden>
+        <span id="filterName">Filter by topic</span>
+        <div id="topics" class="chips" role="group" aria-labelledby="filterName"></div>
+      </div>
       <div id="list"></div>
     </div>
     <div id="signedOut" class="empty" hidden>

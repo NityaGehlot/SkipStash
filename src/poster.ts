@@ -1,7 +1,7 @@
 // Each ad is shown as a small billboard: its headline set large, in a color that stays the same for that advertiser.
 import { el } from './ui.ts';
 
-const COLORS = [
+export const COLORS = [
   ['#0b8043', '#fff1b3'], ['#ff8a66', '#3a120a'], ['#a9d8ff', '#0b2c4d'], ['#d3c4ff', '#2f1a5e'],
   ['#ffc933', '#3d2a00'], ['#b9e58a', '#1c3a06'], ['#25407a', '#dbe7ff'], ['#ffb9cf', '#5a0f2c'],
 ];

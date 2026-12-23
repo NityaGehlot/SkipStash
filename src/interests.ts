@@ -1,3 +1,4 @@
+import { COLORS } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
 import { tagInput } from './tags.ts';
@@ -5,8 +6,19 @@ import { $, accountMenu, ask, el, linkToSite, openAccount, run, savingSwitch } f
 
 const keywords = tagInput($<HTMLInputElement>('keywords'));
 const blocked = tagInput($<HTMLInputElement>('blocked'));
+/** Which poster color sets off each topic's picture (static/topics). */
+const TILE: Record<string, number> = {
+  tech: 0, ai: 6, gaming: 5, fitness: 1, wellness: 3, sports: 2, food: 4, travel: 7, fashion: 3, beauty: 5, finance: 0, education: 1,
+  home: 6, cars: 2, entertainment: 4, health: 7, pets: 5, business: 3,
+};
 const boxes = TOPICS.map(t => el('input', { type: 'checkbox', value: t.id }));
-$('topics').append(...TOPICS.map((t, i) => el('label', {}, boxes[i], t.label)));
+$('topics').append(...TOPICS.map((t, i) => {
+  const tile = el('label', {}, boxes[i], el('img', { src: `topics/${t.id}.webp`, alt: '' }), t.label);
+  const [bg, fg] = COLORS[TILE[t.id] ?? 0];
+  tile.style.setProperty('--bg', bg);
+  tile.style.setProperty('--fg', fg);
+  return tile;
+}));
 
 // Straight after creating an account, this page is the second and last step.
 const welcome = new URLSearchParams(location.search).has('welcome');
@@ -68,6 +80,6 @@ void (async () => {
   // The form appears only once loaded, so early edits or a failed load can't overwrite saved interests.
   await run(null, $('loading'), async () => {
     await load();
-    $('form').hidden = false;
+    $('form').hidden = $('finish').hidden = false;
   });
 })();

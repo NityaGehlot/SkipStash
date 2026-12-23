@@ -1,3 +1,4 @@
+import { BRANDS, SITE_PARTS } from './brands.ts';
 import { TOPICS } from './topics.ts';
 import type { CapturedAd, Preferences, SavedAd } from './types.ts';
 
@@ -32,11 +33,23 @@ function siteName(link?: string): string {
   return /^(apps\.apple|itunes\.apple|play\.google)\.com$/.test(host) ? '' : host.replace(/\.[^.]+$/, '');
 }
 
+/** Whether an ad is from, or names, a brand under this topic. */
+function namesBrand(id: string, words: string, advertiser: string, site: string): boolean {
+  const labels = site.toLowerCase().split('.');
+  // Sites run names together, so raisingcanes.com is Raising Cane's.
+  const onSite = (brand: string) => labels.includes(brand) || labels.includes(brand.replace(/[^\p{L}\p{N}]/gu, ''));
+  const same = (brand: string) => onSite(brand) || tidy(advertiser).toLowerCase() === brand;
+  const said = words.replace(/’/g, "'");
+  return (BRANDS[id] ?? []).some(b => (b.startsWith('=') ? same(b.slice(1)) : onSite(b) || has(said, b))) ||
+    labels.some(l => SITE_PARTS[id]?.test(l));
+}
+
 export function matchAd(ad: SavedAd, prefs: Preferences): { forYou: boolean; topics: string[] } {
   const words = [ad.advertiser, ad.title].filter(Boolean).join(' | ');
   const text = `${words} | ${linkHost(ad.link)}`;
-  const about = `${words} | ${siteName(ad.link)}`;
-  const topics = TOPICS.filter(t => t.words.some(w => has(about, w))).map(t => t.id);
+  const site = siteName(ad.link);
+  const about = `${words} | ${site}`;
+  const topics = TOPICS.filter(t => t.words.some(w => has(about, w)) || namesBrand(t.id, words, ad.advertiser ?? '', site)).map(t => t.id);
   return { topics, forYou: topics.some(t => prefs.topics.includes(t)) || prefs.keywords.some(k => has(text, k)) };
 }
 

@@ -80,12 +80,12 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 |---|---|
 | `src/youtube/selectors.ts` | How SkipStash recognizes ads on YouTube's page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
-| `src/topics.ts` | The interests and the words behind them |
+| `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
 | `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |
 | `src/poster.ts` | The colored posters that saved ads are shown as |
 | `src/bridge.ts` | Passes messages between the sign-up page and the extension |
-| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML, CSS and fonts are in `static`) |
+| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML, CSS, fonts and pictures are in `static`) |
 
 Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
 

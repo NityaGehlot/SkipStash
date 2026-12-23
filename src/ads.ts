@@ -104,9 +104,11 @@ function showTabs() {
   }
 }
 
-/** One chip for each topic that has ads in this tab. */
+/** One chip for each topic that has ads in this tab, when there are at least two. */
 function showTopics(here: Entry[]) {
-  const present = TOPICS.filter(t => here.some(e => e.topics.includes(t.id)));
+  const found = TOPICS.filter(t => here.some(e => e.topics.includes(t.id)));
+  const present = found.length > 1 ? found : []; // a single topic is nothing to choose from
+  $('filter').hidden = present.length === 0;
   if (!present.some(t => t.id === topic)) topic = '';
   $('topics').replaceChildren(...present.map(t => {
     const chip = el('button', { textContent: t.label });

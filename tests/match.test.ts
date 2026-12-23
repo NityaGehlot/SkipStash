@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TOPICS } from '../src/topics.ts';
@@ -63,4 +64,32 @@ test('blocking works with a pasted address', () => {
 test('curly and straight apostrophes are the same, and "allergies" is "allergy"', () => {
   assert.ok(matchAd(ad({ title: 'McDonald’s menu' }), prefs({ keywords: ["McDonald's"] })).forYou);
   assert.ok(matchAd(ad({ title: 'Beat allergies' }), prefs({ topics: ['health'] })).forYou);
+});
+
+test('ads that name a brand, or whose site does, land under the right topics', () => {
+  const cases: [string, string, string[]][] = [
+    ['Switch to Galaxy Z Fold8', 'samsung.com', ['tech']],
+    ['Launch your idea with Shopify Sidekick.', 'shopify.com', ['ai', 'business']],
+    ['Reach College Coaches', 'ncsasports.org', ['sports', 'education']],
+    ['15% Off WHOOP Memberships', 'join.whoop.com', ['fitness', 'wellness']],
+    ['Wegovy® (semaglutide)', 'wegovy.com', ['health']],
+    ['Vaping affects your thinking', 'cookcountypublichealth.org', ['health']],
+    ["Raising Cane's", 'raisingcanes.com', ['food']],
+    ['Try the new box combo', 'raisingcanes.com', ['food']],
+    ['Raising Cane’s is here', 'example.com', ['food']],
+    ['File for free', 'turbotax.intuit.com', ['finance']],
+    ['Sign up for free student plan', 'one.google.com', ['education']],
+  ];
+  for (const [title, host, topics] of cases)
+    assert.deepEqual(matchAd(ad({ title, link: `https://${host}/` }), prefs({})).topics, topics, title);
+});
+test('everyday words that are also brands only count when they are the advertiser or its site', () => {
+  const topics = (a: object) => matchAd(ad(a), prefs({})).topics;
+  assert.deepEqual(topics({ title: 'Fresh apple pie for every target' }), []);
+  assert.deepEqual(topics({ title: 'Say hello', advertiser: 'Apple' }), ['tech']);
+  assert.deepEqual(topics({ title: 'Say hello', link: 'https://www.apple.com/' }), ['tech']);
+  assert.deepEqual(topics({ title: 'Say hello', link: 'https://citytransports.com/' }), []);
+});
+test('every interest has a picture', () => {
+  for (const { id } of TOPICS) assert.ok(existsSync(`static/topics/${id}.webp`), id);
 });
