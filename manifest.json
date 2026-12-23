@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SkipStash",
-  "version": "0.6.0",
-  "description": "Skips YouTube ads and stashes the ones worth seeing later.",
+  "version": "0.6.1",
+  "description": "Skips YouTube ads, including in Shorts, and stashes the ones worth seeing later.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
   "host_permissions": [

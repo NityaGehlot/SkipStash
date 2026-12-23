@@ -14,9 +14,9 @@ test('the switch works signed out and is remembered', async () => {
   await sw.click();
   await popup.reload();
   await popup.locator('[role=switch][aria-checked=false]').waitFor();
-  await popup.getByText('YouTube ads play as normal.').waitFor();
+  await popup.getByText('YouTube ads show as normal, including in Shorts.').waitFor();
   await sw.click();
-  await popup.getByText('YouTube ads are skipped for you.').waitFor();
+  await popup.getByText('YouTube ads are skipped, including in Shorts.').waitFor();
 });
 test('a new account is walked through interests to My Ads', async () => {
   const { page, email: made } = await signUp(b.open);
@@ -58,7 +58,7 @@ test('saving can be switched off and on, stays in step everywhere, and survives 
   const inPopup = popup.getByRole('switch', { name: 'Save skipped ads' });
   const inPage = page.locator('[role=switch][aria-label="Save skipped ads"]');
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
-  const on = 'Skipped ads are saved to My Ads.', off = 'Ads are still skipped, but not saved.';
+  const on = 'Skipped video ads are saved to My Ads.', off = 'Ads are still skipped, but none are saved.';
   await popup.getByText(on).waitFor();
   await inPopup.click();
   await popup.getByText(off).waitFor();

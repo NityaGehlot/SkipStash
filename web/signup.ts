@@ -17,7 +17,7 @@ const showOnly = (id: string) => SECTIONS.forEach(s => ($(s).hidden = s !== id))
 $('title').textContent = signingIn ? 'Welcome back' : 'Create your account';
 $('intro').textContent = signingIn
   ? 'Sign in to see the ads you’ve stashed.'
-  : 'SkipStash will keep the ads it skips, so you can look at the good ones later.';
+  : 'SkipStash will keep the video ads it skips, so you can look at the good ones later.';
 $('submit').textContent = signingIn ? 'Sign in' : 'Create account';
 $('step').hidden = $('rule').hidden = $('suggest').hidden = signingIn;
 $('forgot').hidden = !signingIn;

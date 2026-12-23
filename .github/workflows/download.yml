@@ -63,4 +63,4 @@ jobs:
             gh release create download --target "$GITHUB_SHA" --title "Download SkipStash" --notes "Placeholder"
           fi
           gh release upload download SkipStash.zip --clobber
-          gh release edit download --latest --notes "Always the newest version, built from ${GITHUB_SHA::7}. Download **SkipStash.zip** below, then follow the [install steps](https://github.com/$GITHUB_REPOSITORY#install-it)."
+          gh release edit download --latest --notes "Skips YouTube ads, including in Shorts. Always the newest version, built from ${GITHUB_SHA::7}. Download **SkipStash.zip** below, then follow the [install steps](https://github.com/$GITHUB_REPOSITORY#install-it)."

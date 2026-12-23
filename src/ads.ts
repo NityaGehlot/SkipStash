@@ -128,7 +128,7 @@ function show() {
   $('list').replaceChildren(...found.map(card));
   $('empty').hidden = found.length > 0;
   $('empty').textContent = !entries.length
-    ? 'Nothing here yet. Watch YouTube as usual, and skipped ads will show up here.'
+    ? 'Nothing here yet. Watch YouTube as usual, and skipped video ads will show up here.'
     : here.length ? 'No ads match your search.' : EMPTY[tab];
 }
 

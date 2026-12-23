@@ -1,13 +1,13 @@
 # SkipStash
 
-A browser extension that skips YouTube ads for you, and stashes the ones worth seeing later.
+A browser extension that skips YouTube ads for you, on videos and in Shorts, and stashes the ones worth seeing later.
 
-- **Skips ads** in Chrome, Edge and Brave. No account needed.
-- **Removes ads from Shorts**, so they never come up while you scroll.
-- **Stashes skipped ads** when you're signed in: title, picture, link and how often you've seen each one.
+- **Skips ads on videos** in Chrome, Edge and Brave. No account needed.
+- **Skips ads in YouTube Shorts** too, by removing them from the feed, so they never come up while you scroll.
+- **Stashes skipped video ads** when you're signed in: title, picture, link and how often you've seen each one.
 - **Sorts them by your interests** into "For you" and "Everything else".
 
-> SkipStash skips ads by operating YouTube's own player. YouTube's terms don't allow bypassing ads, and
+> SkipStash skips ads by operating YouTube's own player and taking ads out of the Shorts feed. YouTube's terms don't allow bypassing ads, and
 > YouTube changes its player often, so skipping can stop working until SkipStash is updated.
 
 ## Install it
@@ -24,7 +24,7 @@ A browser extension that skips YouTube ads for you, and stashes the ones worth s
 **To update**, download it again, replace the folder with the new one, and press the reload arrow on SkipStash in
 the extensions page. If its icon shows a yellow **!**, press it and choose **Refresh YouTube**.
 
-Skipping works right away, with no account.
+Skipping works right away, on videos and in Shorts, with no account.
 
 ## Save the ads you skip
 
@@ -34,7 +34,8 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
    password** fills one in for you, and your browser will offer to save it.
 2. Choose whether to save skipped ads, and pick what you're into: topics, your own keywords, and any advertisers to
    leave out.
-3. Watch YouTube as usual. Skipped ads are saved from now on.
+3. Watch YouTube as usual. Skipped video ads are saved from now on. Shorts ads aren't, because they're removed
+   before their details load.
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
 **For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Refresh** brings in ads
@@ -43,7 +44,7 @@ If ads stop being saved, **Copy problem report** in the same place gives you det
 Change what counts as a match under **Interests** at any time.
 
 The **Save skipped ads** switch, in the SkipStash button's menu and at the top of **My Ads**, turns saving off and on whenever
-you like. When it's off, ads are still skipped, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
+you like. When it's off, ads are still skipped, including in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
 ## Change the code
 
@@ -92,6 +93,7 @@ Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn o
 
 YouTube has probably renamed something. While an ad plays, right-click the part SkipStash misses (such as the
 Skip button), choose **Inspect**, and add its class name to the matching list in `src/youtube/selectors.ts`.
+For Shorts, how ads are recognized is in `src/youtube/shorts.ts`.
 
 ### Tests
 
@@ -106,6 +108,6 @@ the first time, `npx playwright install chromium`:
 npm run test:all
 ```
 
-These use an imitation of YouTube's player, so check a few real ads too after changing how skipping works.
+These use an imitation of YouTube's player, so check a few real ads, and some Shorts, too after changing how skipping works.
 
 See [PRIVACY.md](PRIVACY.md) for what is stored.

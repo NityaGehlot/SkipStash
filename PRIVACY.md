@@ -8,7 +8,7 @@
   name and profile picture address
 - whether saving skipped ads is on
 - your interests, keywords and the advertisers you leave out
-- each skipped ad's advertiser, title, picture address, link, when it was first and last seen, and how often
+- each skipped video ad's advertiser, title, picture address, link, when it was first and last seen, and how often
 
 The sign-up page (hosted on GitHub Pages) passes your login to the extension and keeps nothing itself. If you let your
 browser save your password, that is between you and your browser. While saving is off, ad details aren't read.
@@ -18,7 +18,9 @@ of the page parts it couldn't read, never an ad's words or your videos. It is on
 
 Ads waiting to be saved, and a copy of your interests, are also kept on your computer.
 
-SkipStash does **not** record which videos you watch. Matching ads to interests happens on your computer.
+Ads in Shorts are removed inside your browser, and nothing about them is stored.
+
+SkipStash does **not** record which videos or Shorts you watch. Matching ads to interests happens on your computer.
 Only you can read your stash through SkipStash; whoever owns the Firebase project can also see its data in the
 Firebase console. Pictures in My Ads load from wherever the advertiser or YouTube hosts them.
 
