@@ -1,0 +1,36 @@
+# Builds the extension after every change to main and refreshes the README's download link.
+name: Update download
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: download
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Zip the extension
+        run: mv dist SkipStash && zip -r SkipStash.zip SkipStash
+      - name: Publish the zip
+        run: |
+          if ! gh release view download >/dev/null 2>&1; then
+            gh release create download --target "$GITHUB_SHA" --title "Download SkipStash" --notes "Placeholder"
+          fi
+          gh release upload download SkipStash.zip --clobber
+          gh release edit download --latest --notes "Always the newest version, built from ${GITHUB_SHA::7}. Download **SkipStash.zip** below, then follow the [install steps](https://github.com/$GITHUB_REPOSITORY#install-it)."

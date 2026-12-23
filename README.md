@@ -11,6 +11,35 @@ A browser extension that skips YouTube ads for you, and stashes the ones worth s
 
 ## Install it
 
+### [⬇ Download SkipStash](https://github.com/NityaGehlot/SkipStash/releases/latest/download/SkipStash.zip)
+
+1. Unzip the download and move the `SkipStash` folder somewhere it can stay, such as Documents. The extension
+   stops working if the folder is moved or deleted.
+2. Go to `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
+3. Turn on **Developer mode**.
+4. Choose **Load unpacked** and pick the `SkipStash` folder.
+5. Reload any YouTube tabs that are already open.
+
+**To update**, download it again, replace the folder with the new one, and press the reload arrow on SkipStash in
+the extensions page.
+
+Skipping works right away. Stashing ads needs accounts to be [turned on](#turn-on-accounts) by whoever runs this project.
+
+## Turn on accounts
+
+Accounts and stashed ads live in a Firebase project that you own. The free Spark plan is enough to start.
+
+1. In the [Firebase console](https://console.firebase.google.com), create a project.
+2. **Authentication** > Get started > Sign-in method > turn on **Email/Password**.
+3. **Firestore Database** > Create database (production mode).
+4. In Firestore's **Rules** tab, paste in everything from [`firestore.rules`](firestore.rules) and press **Publish**.
+   This is what keeps each person's stash private, so don't skip it.
+5. **Project settings** > Your apps > add a **Web app**, and copy the settings it shows into
+   [`src/firebaseConfig.ts`](src/firebaseConfig.ts). They are safe to commit.
+6. Push the change to `main`. The download above rebuilds itself in a few minutes, now with accounts.
+
+## Change the code
+
 You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) (the current LTS version).
 
 ```bash
@@ -27,29 +56,8 @@ npm install
 npm run build
 ```
 
-Then add it to your browser:
-
-1. Go to `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
-2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the `dist` folder inside `SkipStash`.
-4. Reload any YouTube tabs that are already open.
-
-Skipping works right away. Stashing ads needs the next section.
-
-## Turn on accounts
-
-Accounts and stashed ads live in a Firebase project that you own. The free Spark plan is enough to start.
-
-1. In the [Firebase console](https://console.firebase.google.com), create a project.
-2. **Authentication** > Get started > Sign-in method > turn on **Email/Password**.
-3. **Firestore Database** > Create database (production mode).
-4. In Firestore's **Rules** tab, paste in everything from [`firestore.rules`](firestore.rules) and press **Publish**.
-   This is what keeps each person's stash private, so don't skip it.
-5. **Project settings** > Your apps > add a **Web app**, and copy the settings it shows into
-   [`src/firebaseConfig.ts`](src/firebaseConfig.ts). They are safe to commit.
-6. Run `npm run build` again, and press the reload arrow on SkipStash in the extensions page.
-
-## Change the code
+That makes a `dist` folder. Load it in your browser with the install steps above, picking `dist` instead of the
+download. Remove the downloaded copy first, so two aren't running at once.
 
 Run this while you work. It rebuilds whenever you save a file in `src`:
 
@@ -58,7 +66,7 @@ npm run watch
 ```
 
 After a change, press the reload arrow on SkipStash in the extensions page, then reload YouTube. Changes to
-`static` or `manifest.json` need `npm run build`.
+`static` or `manifest.json` need `npm run build`. Pushing to `main` also refreshes the download.
 
 | Where | What |
 |---|---|
