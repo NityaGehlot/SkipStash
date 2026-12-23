@@ -3,6 +3,8 @@
 // right-click the thing on a playing ad, choose Inspect, and add its class name to the matching list.
 
 export const PLAYER = '#movie_player';
+/** The event content.ts sends to reload.ts. */
+export const RELOAD = 'skipstash:reload';
 export const VIDEO = 'video';
 
 /** The player has one of these classes while an ad is playing. */

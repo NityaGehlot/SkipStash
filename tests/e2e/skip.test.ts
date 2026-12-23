@@ -64,6 +64,25 @@ test('with saving off, ads are still skipped, none are saved, and earlier ones s
   await popup.getByRole('switch', { name: 'Save skipped ads' }).click();
 });
 
+test('a closing card that ignores Skip is passed by reloading the video where it was', async () => {
+  const CARD = [{ title: 'Marvel', site: 'marvel.example.com', card: true }];
+  const [mid, start, linked, list] = await Promise.all([
+    fakeYouTube(b.context, CARD, { videoFirst: true }), fakeYouTube(b.context, CARD),
+    fakeYouTube(b.context, CARD, { url: 'watch?v=SECRETVIDEO&t=1m5s' }), fakeYouTube(b.context, CARD, { url: 'watch?v=SECRETVIDEO&list=PL1' }),
+  ]);
+  const at = async (page: any) => {
+    await page.waitForFunction(() => (window as any).log.includes('reloaded SECRETVIDEO'));
+    return page.evaluate(() => (window as any).at);
+  };
+  const spot = await at(mid);
+  assert.ok(spot > 21 && spot < 24, `resumed at ${spot}`);
+  assert.equal(await at(start), undefined);
+  assert.equal(await at(linked), 65);
+  assert.ok(!(await state(list)).log.some((l: string) => l.startsWith('reloaded')), 'playlists are left alone');
+  await mid.waitForTimeout(600);
+  assert.equal((await state(mid)).muted, false);
+});
+
 test('switched off, ads play normally', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('switch', { name: 'Skip ads' }).click();

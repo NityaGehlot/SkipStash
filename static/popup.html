@@ -6,9 +6,13 @@
   <title>SkipStash</title>
   <link rel="icon" href="icon48.png">
   <link rel="stylesheet" href="ui.css">
+  <script src="theme.js"></script>
 </head>
 <body class="popup">
-  <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
+  <header class="setting">
+    <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
+    <button id="theme" type="button" class="round" aria-label="Dark mode" title="Dark mode"><svg class="icon" data-icon="moon"></svg></button>
+  </header>
   <div id="hero" class="hero">
     <div class="setting">
       <div><h1 id="state"></h1><p id="stateHint" class="hint"></p></div>

@@ -1,6 +1,6 @@
 // Runs on youtube.com: finds the player and skips its ads.
 import type { CapturedAd } from './types.ts';
-import { PLAYER } from './youtube/selectors.ts';
+import { PLAYER, RELOAD } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
 let enabled = false; // until settings are read
@@ -30,6 +30,9 @@ function sendAd(ad: CapturedAd) {
   }
 }
 
+/** Asks reload.ts, in the page itself, to reload the video. It answers by cancelling the event. */
+const restart = () => !document.dispatchEvent(new CustomEvent(RELOAD, { cancelable: true }));
+
 // YouTube swaps pages without reloading, so keep checking that we hold the current player.
 function attach() {
   const player = document.querySelector<HTMLElement>(PLAYER);
@@ -40,7 +43,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: sendAd, now: Date.now }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: sendAd, now: Date.now, restart }),
   };
 }
 attach();

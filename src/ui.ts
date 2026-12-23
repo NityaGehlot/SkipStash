@@ -27,6 +27,7 @@ export type Status = { configured: boolean; email: string | null; uid: string | 
 
 const ICONS: Record<string, string> = {
   refresh: 'M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7',
+  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
   star: 'm12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
@@ -59,7 +60,13 @@ export function accountMenu(email: string, note: HTMLElement) {
 
 /** Points links marked data-site at the sign-up page. */
 export function linkToSite() {
-  for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-site]')) a.href = SITE + a.dataset.site;
+  const set = () => {
+    for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-site]')) {
+      a.href = `${SITE}${a.dataset.site || '?'}&theme=${document.documentElement.dataset.theme}`.replace('?&', '?');
+    }
+  };
+  set();
+  window.addEventListener('themechange', set);
 }
 
 /** Creates an element. Text is always plain text, never HTML. */
@@ -84,7 +91,7 @@ export async function run(button: HTMLElement | null, out: HTMLElement, action: 
   }
 }
 
-/** The "Save skipped ads" switch. The popup and Interests page each have one, and they follow each other. */
+/** The "Save skipped ads" switch. The popup and pages each have one, and they follow each other. */
 export async function savingSwitch(button: HTMLElement, note: HTMLElement) {
   const isOn = () => button.getAttribute('aria-checked') === 'true';
   const show = (on: boolean) => {

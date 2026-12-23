@@ -48,11 +48,12 @@ export async function signUp(open: (n: string) => Promise<Page>, email = `u${Dat
 /** Asks the background worker something, as one of our own pages would. */
 export const ask = (page: Page, msg: object) => page.evaluate(m => (globalThis as any).chrome.runtime.sendMessage(m), msg) as Promise<any>;
 
-export type FakeAd = { title: string; site: string; skippable?: boolean };
+export type FakeAd = { title: string; site: string; skippable?: boolean; /** Ends with a card that ignores presses made by scripts. */ card?: boolean };
 
 /** An imitation of YouTube's player: plays the ads, then the video, using silent audio. */
-export async function fakeYouTube(context: BrowserContext, ads: FakeAd[]) {
-  await context.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html>
+export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO' } = {}) {
+  const page = await context.newPage();
+  await page.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html>
 <div id="movie_player"><video></video><div id="overlay"></div></div>
 <script>
 const silence = s => { const n = 8000 * s, b = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
@@ -60,7 +61,11 @@ const silence = s => { const n = 8000 * s, b = new DataView(new ArrayBuffer(44 +
   b.setUint32(24,8000,true); b.setUint32(28,8000,true); b.setUint16(32,1,true); b.setUint16(34,8,true); t(36,'data'); b.setUint32(40,n,true);
   for (let i = 44; i < 44 + n; i++) b.setUint8(i, 128); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
 const ads = ${JSON.stringify(ads)}, player = document.querySelector('#movie_player'), video = document.querySelector('video'), overlay = document.querySelector('#overlay');
-window.log = []; let playing = null;
+window.log = []; let playing = null, spot = 0;
+const playVideo = at => { playing = null; player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.currentTime = at || 0; video.play(); };
+player.getVideoData = () => ({ video_id: 'SECRETVIDEO', isLive: false });
+player.getCurrentTime = () => playing ? spot : video.currentTime;
+player.loadVideoById = (id, at) => { window.log.push('reloaded ' + id); window.at = at; playVideo(at); };
 function next() {
   playing = ads.shift() ?? null;
   if (!playing) { player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.play(); window.log.push('video'); return; }
@@ -70,10 +75,10 @@ function next() {
   if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = () => { window.log.push('skip pressed'); next(); }; overlay.append(b); }
   window.log.push('ad ' + playing.title); video.src = silence(30); video.play();
 }
-video.onended = () => playing && next();
-next();
+const card = () => { window.log.push('card'); const ad = playing; setTimeout(() => playing === ad && next(), 5000); };
+video.onended = () => playing && (playing.card ? card() : next());
+${videoFirst ? 'playVideo(20); setTimeout(() => { spot = video.currentTime; next(); }, 3000);' : 'next();'}
 </script>` }));
-  const page = await context.newPage();
-  await page.goto('https://www.youtube.com/watch?v=SECRETVIDEO');
+  await page.goto('https://www.youtube.com/' + url);
   return page;
 }

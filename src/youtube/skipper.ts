@@ -13,6 +13,12 @@ const LONGEST_UNSKIPPABLE = 180;
 const SURELY_VIDEO = 1500;
 /** After the first ad, the next thing to load may be the video, so wait for YouTube to say so. */
 const NEXT_WAIT = 1000;
+/** An ad still showing this long after being jumped to its end is holding up a closing card. */
+const CARD_WAIT = 750;
+/** Restarting can bring up another ad, so at most one restart in this time. */
+const RESTART_EVERY = 60_000;
+/** After a restart, how long to leave alone whatever plays, since it is probably the video. */
+const RESTART_WAIT = 3000;
 
 type Options = {
   player: HTMLElement;
@@ -21,6 +27,8 @@ type Options = {
   collect: () => boolean;
   onAd: (ad: CapturedAd) => void;
   now: () => number;
+  /** Restarts the video to get past a closing card. Returns false if it can't. */
+  restart?: () => boolean;
 };
 type Media = { src: string; duration: number };
 type Current = { media: Media; since: number; first: boolean; lastRead: string; read: boolean; clicked: boolean; pressedAt: number };
@@ -28,6 +36,8 @@ type Current = { media: Media; since: number; first: boolean; lastRead: string; 
 /** Same thing playing? A length that has not loaded yet matches any. */
 const same = (a: Media | undefined, b: Media) =>
   a !== undefined && a.src === b.src && (a.duration === b.duration || Number.isNaN(a.duration) || Number.isNaN(b.duration));
+
+const atEnd = (video: HTMLVideoElement) => !(video.currentTime < video.duration - 0.5);
 
 function pressable(button: HTMLElement): boolean {
   if ((button as HTMLButtonElement).disabled) return false;
@@ -40,12 +50,15 @@ function findSkip(player: HTMLElement): HTMLElement | undefined {
   return known ?? [...player.querySelectorAll<HTMLElement>('button')].find(b => SKIP_WORDS.test(b.textContent?.trim() ?? '') && pressable(b));
 }
 
-export function createSkipper({ player, enabled, collect, onAd, now }: Options) {
+export function createSkipper({ player, enabled, collect, onAd, now, restart = () => false }: Options) {
   let sound: { video: HTMLVideoElement; wasMuted: boolean } | null = null;
   let current: Current | null = null;
   let reported = new Set<string>(); // during this ad break
   let idle: { media: Media; since: number } | null = null; // what plays while no ad is showing
   let theVideo: Media | undefined;
+  let jumpedAt: number | null = null; // to the end of the current ad
+  let restartedAt = -Infinity;
+  let settling = false; // restarted, and YouTube has not yet said the ad is over
   let timer: ReturnType<typeof setInterval> | undefined;
 
   const adPlaying = () => AD_PLAYING_CLASSES.some(c => player.classList.contains(c));
@@ -58,6 +71,8 @@ export function createSkipper({ player, enabled, collect, onAd, now }: Options) 
   function finish() {
     restoreSound();
     current = null;
+    jumpedAt = null;
+    settling = false;
     reported = new Set();
     clearInterval(timer);
     timer = undefined;
@@ -109,6 +124,18 @@ export function createSkipper({ player, enabled, collect, onAd, now }: Options) 
     }
     video.muted = true;
 
+    if (settling && now() - restartedAt < RESTART_WAIT) return;
+    settling = false;
+    if (jumpedAt !== null && current && same(current.media, media) && atEnd(video)) {
+      if (now() - jumpedAt >= CARD_WAIT && now() - restartedAt >= RESTART_EVERY) {
+        restartedAt = now();
+        settling = restart();
+        if (settling) return;
+      }
+    } else {
+      jumpedAt = null;
+    }
+
     if (same(theVideo, media)) return; // the ad has not loaded yet, or has already ended
     if (!current || !same(current.media, media)) {
       current = { media, since: now(), first: current === null, lastRead: '', read: false, clicked: false, pressedAt: -Infinity };
@@ -133,6 +160,7 @@ export function createSkipper({ player, enabled, collect, onAd, now }: Options) 
     if (!Number.isFinite(duration) || duration <= 0) return;
     if (!current.clicked && duration > LONGEST_UNSKIPPABLE) return;
     if (video.currentTime < duration) video.currentTime = duration;
+    jumpedAt ??= now();
   }
 
   const Observer = player.ownerDocument.defaultView!.MutationObserver;

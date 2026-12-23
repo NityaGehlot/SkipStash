@@ -10,7 +10,7 @@ const LINK = (t: string) => `<button class="ytp-visit-advertiser-link">${t.toLow
 const TITLE = (t: string) => HEADLINE(t) + LINK(t);
 const SKIP = '<button class="ytp-skip-ad-button">Skip</button>';
 
-function setup(over: { enabled?: () => boolean; collect?: () => boolean } = {}) {
+function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean } = {}) {
   const doc = new JSDOM('<div id="movie_player"><video></video><div id="overlay"></div></div>').window.document;
   const player = doc.querySelector<HTMLElement>('#movie_player')!;
   const overlay = doc.querySelector('#overlay')!;
@@ -178,4 +178,35 @@ run('finds a Skip button YouTube has renamed, but not other buttons', {}, s => {
   s.overlay.querySelectorAll('button').forEach(b => b.addEventListener('click', () => pressed.push(b.className)));
   s.tick(2);
   assert.deepEqual(pressed, ['new-name']);
+});
+
+test('restarts the video when an ad’s closing card stays up, only once in a while', () => {
+  let restarts = 0;
+  const s = setup({ restart: () => { restarts++; return true; } });
+  s.startAd('ad1', TITLE('Acme')); s.tick(3);
+  assert.equal(s.media.currentTime, 15);
+  assert.equal(restarts, 0, 'gives the ad a moment to end by itself');
+  s.tick(4);
+  assert.equal(restarts, 1);
+  s.endAd(); s.tick(4);
+  s.startAd('ad2', TITLE('Bolt')); s.tick(30);
+  assert.equal(restarts, 1, 'a second card right after is waited out');
+  s.endAd(); s.tick(300);
+  s.startAd('ad3', TITLE('Cove')); s.tick(10);
+  assert.equal(restarts, 2, 'a later ad break gets its own try');
+  s.skipper.stop();
+});
+test('does not restart when the next ad or the video follows by itself', () => {
+  let restarts = 0;
+  const s = setup({ restart: () => { restarts++; return true; } });
+  for (const ad of ['ad1', 'ad2', 'ad3']) { s.startAd(ad, TITLE(ad)); s.tick(3); s.media.currentTime = 15; }
+  s.endAd(); s.tick(20);
+  assert.equal(restarts, 0);
+  s.skipper.stop();
+});
+test('a short video restarted before YouTube says the ad is over is not jumped', () => {
+  const s = setup({ restart: () => { Object.assign(s.media, { currentSrc: 'again', duration: 90, currentTime: 0 }); return true; } });
+  s.startAd('ad1', TITLE('Acme')); s.tick(17);
+  assert.equal(s.media.currentTime, 0);
+  s.skipper.stop();
 });

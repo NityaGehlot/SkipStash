@@ -2,7 +2,7 @@ import { linkHost, matchAd } from './match.ts';
 import { poster } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, icon, linkToSite, openAccount, run } from './ui.ts';
+import { $, accountMenu, ask, el, icon, linkToSite, openAccount, run, savingSwitch } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
@@ -171,7 +171,7 @@ void run(null, note, async () => {
     }
     accountMenu(email, note);
     $('heading').hidden = $('refresh').hidden = $('toInterests').hidden = false;
-    await load();
+    await Promise.all([savingSwitch($('saving'), note), load()]);
   } catch (e) {
     $('empty').hidden = true;
     throw e;

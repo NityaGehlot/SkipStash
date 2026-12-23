@@ -4,9 +4,15 @@
 /* White, with green for anything you can press or have switched on. Yellow is how YouTube marks ads on its timeline. */
 :root {
   color-scheme: light;
-  --page: #fff; --wash: #eef8f1; --ink: #15231b; --soft: #58695f;
+  --page: #fff; --raised: #fff; --wash: #eef8f1; --ink: #15231b; --soft: #58695f;
   --green: #0b8043; --on-green: #fff; --marker: #ffc933; --bad: #b3261e;
   --glide: cubic-bezier(.3, 1.2, .4, 1);
+}
+
+[data-theme=dark] {
+  color-scheme: dark;
+  --page: #121613; --raised: #2b322d; --wash: #1f2521; --ink: #eef3ef; --soft: #a5b1a9;
+  --green: #4fc77f; --on-green: #06240f; --bad: #ffa199;
 }
 
 * { box-sizing: border-box; }
@@ -59,7 +65,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 16px; background: var(--wash); border: 2px solid transparent; cursor: text; }
 .tags:focus-within { border-color: var(--green); }
 .tags input:not([type=checkbox]) { flex: 1 1 160px; width: auto; background: none; border: 0; padding: 6px 8px; }
-.tags button { padding: 6px 8px 6px 14px; background: var(--page); font-weight: 600; }
+.tags button { padding: 6px 8px 6px 14px; background: var(--raised); font-weight: 600; }
 .tags button svg { width: 16px; height: 16px; opacity: .6; }
 
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
@@ -79,6 +85,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 
 /* Popup */
 .popup { width: 340px; padding: 20px; font-size: 15px; }
+.popup > header .round { width: 38px; height: 38px; }
 .popup .hero { margin: 24px 0 22px; }
 .popup .hero .setting { margin-bottom: 26px; }
 .popup .hero h1 { font-size: 27px; margin-bottom: 5px; }
@@ -101,16 +108,18 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .menu { position: relative; }
 .menu summary { list-style: none; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--marker); color: #15231b; font: 800 18px/1 Anybody, sans-serif; }
 .menu summary::-webkit-details-marker { display: none; }
-.menu > div { position: absolute; right: 0; top: 54px; z-index: 5; width: 260px; padding: 10px; border-radius: 20px; background: var(--page); box-shadow: 0 14px 44px #15231b38, 0 0 0 1px #15231b12; display: grid; transform-origin: top right; animation: open .18s var(--glide); }
+.menu > div { position: absolute; right: 0; top: 54px; z-index: 5; width: 260px; padding: 10px; border-radius: 20px; background: var(--raised); box-shadow: 0 14px 44px #15231b38, 0 0 0 1px #15231b12; display: grid; transform-origin: top right; animation: open .18s var(--glide); }
 @keyframes open { from { opacity: 0; transform: scale(.94); } }
 .menu p { padding: 8px 14px; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
 .menu button { justify-content: flex-start; background: none; border-radius: 12px; padding: 10px 14px; }
 .menu button:hover { background: color-mix(in srgb, var(--page), var(--green) 14%); }
 
 /* My Ads */
+.heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 32px; }
+#theme[aria-pressed=true] svg { fill: currentColor; }
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin: 24px 0 18px; }
 .tabs { display: flex; padding: 4px; border-radius: 99px; background: var(--wash); position: relative; isolation: isolate; }
-.tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--page); border-radius: 99px; transition: transform .3s var(--glide), width .3s var(--glide); box-shadow: 0 2px 8px #15231b1f; }
+.tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--raised); border-radius: 99px; transition: transform .3s var(--glide), width .3s var(--glide); box-shadow: 0 2px 8px #15231b1f; }
 .tabs button, .tabs button:hover { background: none; padding: 9px 18px; color: var(--soft); }
 .tabs [aria-selected=true] { color: var(--ink); }
 .tabs span { font-weight: 500; opacity: .7; }
@@ -145,7 +154,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .empty h1 { color: var(--ink); margin-bottom: 12px; }
 .empty .button { margin: 22px 4px 0; font-size: 16px; }
 .toast { position: fixed; left: 0; right: 0; bottom: 28px; display: grid; place-items: center; pointer-events: none; z-index: 9; }
-.toast .note { pointer-events: auto; background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 99px; box-shadow: 0 10px 30px #15231b47; animation: open .2s var(--glide); }
+.toast .note { pointer-events: auto; background: #26352c; color: #fff; padding: 12px 22px; border-radius: 99px; box-shadow: 0 10px 30px #15231b47; animation: open .2s var(--glide); }
 .toast .note.problem { background: #8c1d18; }
 .toast button, .toast button:hover { background: none; color: var(--marker); padding: 0; margin-left: 14px; }
 .busy svg { animation: spin .8s linear infinite; }
@@ -186,6 +195,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 @media (max-width: 860px) { .join { grid-template-columns: 1fr; } .wall { display: none; } }
 @media (max-width: 620px) {
   .page { padding: 18px 18px 80px; } .page > header { margin-bottom: 28px; } h1 { font-size: 32px; }
+  .heading .setting { width: 100%; }
   .page > header .brand { font-size: 0; gap: 0; }
   .tabs { width: 100%; font-size: 14px; white-space: nowrap; } .tabs button { flex: 1; padding: 9px 6px; } .search { max-width: none; margin: 0; }
 }

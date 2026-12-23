@@ -6,6 +6,7 @@
   <title>Interests, SkipStash</title>
   <link rel="icon" href="icon48.png">
   <link rel="stylesheet" href="ui.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <main class="page narrow">
@@ -13,6 +14,7 @@
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
       <nav>
         <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
+        <button id="theme" type="button" class="round" aria-label="Dark mode" title="Dark mode"><svg class="icon" data-icon="moon"></svg></button>
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
           <div><p id="who"></p><button id="signOut">Sign out</button></div>
@@ -41,7 +43,7 @@
           <p class="hint">Their ads are still skipped, but never saved.</p>
           <div class="tags"><input id="blocked" autocomplete="off" placeholder="Add an advertiser"></div>
         </div>
-        <div class="group setting">
+        <div id="savingGroup" class="group setting" hidden>
           <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
           <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
         </div>

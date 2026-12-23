@@ -63,7 +63,8 @@ void (async () => {
   $('withPassword').hidden = !hasPassword;
   $('withGoogle').hidden = hasPassword;
   $('signedIn').hidden = false;
-  void run(null, $('savingNote'), () => savingSwitch($('saving'), $('savingNote')));
+  $('savingGroup').hidden = !welcome; // otherwise it is on My Ads and in the popup
+  if (welcome) void run(null, $('savingNote'), () => savingSwitch($('saving'), $('savingNote')));
   // The form appears only once loaded, so early edits or a failed load can't overwrite saved interests.
   await run(null, $('loading'), async () => {
     await load();

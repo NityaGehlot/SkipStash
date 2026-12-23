@@ -40,7 +40,7 @@ To look through them, press the SkipStash button and choose **My Ads**. Ads that
 skipped since you opened the page. Your account button, at the top right, has **Sign out**.
 Change what counts as a match under **Interests** at any time.
 
-The **Save skipped ads** switch, in the SkipStash button's menu and under **Interests**, turns saving off and on whenever
+The **Save skipped ads** switch, in the SkipStash button's menu and at the top of **My Ads**, turns saving off and on whenever
 you like. When it's off, ads are still skipped, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
 ## Change the code

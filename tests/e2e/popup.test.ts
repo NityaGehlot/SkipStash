@@ -53,10 +53,11 @@ test('interests survive a reload', async () => {
 });
 test('saving can be switched off and on, stays in step everywhere, and survives saving interests', async () => {
   const popup = await b.open('popup.html');
-  const page = await b.open('interests.html');
+  const page = await b.open('ads.html');
+  const interests = await b.open('interests.html');
   const inPopup = popup.getByRole('switch', { name: 'Save skipped ads' });
   const inPage = page.locator('[role=switch][aria-label="Save skipped ads"]');
-  await page.getByRole('heading', { name: 'Your interests' }).waitFor();
+  await page.getByRole('heading', { name: 'My Ads' }).waitFor();
   const on = 'Skipped ads are saved to My Ads.', off = 'Ads are still skipped, but not saved.';
   await popup.getByText(on).waitFor();
   await inPopup.click();
@@ -64,8 +65,9 @@ test('saving can be switched off and on, stays in step everywhere, and survives 
   assert.equal(await popup.getByText(on).count(), 0);
   await page.getByText(off).waitFor();
   await page.locator('[role=switch][aria-checked=false]').waitFor();
-  await page.getByRole('button', { name: 'Save interests' }).click();
-  await page.getByText('Saved', { exact: true }).waitFor();
+  await interests.getByRole('button', { name: 'Save interests' }).click();
+  assert.equal(await interests.getByRole('switch').count(), 0);
+  await interests.getByText('Saved', { exact: true }).waitFor();
   assert.equal((await ask(page, { type: 'getPrefs' })).prefs.saving, false);
   await inPage.click();
   await popup.locator('[role=switch][aria-label="Save skipped ads"][aria-checked=true]').waitFor();
@@ -93,7 +95,9 @@ test('signing out from the Interests page', async () => {
   await page.getByText(email).waitFor();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('link', { name: 'Sign in' }).waitFor();
-  await ask(page, { type: 'signIn', email, password: 'secret123' });
+  // From the popup, because this page reloads itself when someone signs in.
+  await ask(await b.open('popup.html'), { type: 'signIn', email, password: 'secret123' });
+  await page.getByLabel('Account menu').waitFor();
 });
 test('deleting the account needs the password and removes the login', async () => {
   const page = await b.open('interests.html');
@@ -107,6 +111,20 @@ test('deleting the account needs the password and removes the login', async () =
   await page.getByRole('button', { name: 'Delete account' }).click();
   await page.getByText('Your account is deleted').waitFor();
   assert.ok((await ask(page, { type: 'signIn', email, password: 'secret123' })).error);
+});
+test('dark mode is a choice that every page follows and remembers', async () => {
+  const bg = (page: any) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const [popup, ads] = [await b.open('popup.html'), await b.open('ads.html')];
+  await ads.getByRole('button', { name: 'Dark mode' }).click();
+  assert.equal(await bg(ads), 'rgb(18, 22, 19)');
+  await popup.locator('[aria-label="Dark mode"][aria-pressed=true]').waitFor();
+  assert.equal(await bg(popup), 'rgb(18, 22, 19)');
+  assert.equal(await bg(await b.open('interests.html')), 'rgb(18, 22, 19)');
+  const site = await newTab(b.context, () => popup.getByRole('link', { name: 'Create account' }).click());
+  assert.equal(await bg(site), 'rgb(18, 22, 19)');
+  await popup.getByRole('button', { name: 'Dark mode' }).click();
+  await ads.locator('[aria-label="Dark mode"][aria-pressed=false]').waitFor();
+  assert.equal(await bg(ads), 'rgb(255, 255, 255)');
 });
 test('stays white on computers set to dark mode', async () => {
   for (const name of ['popup.html', 'ads.html', 'interests.html']) {
