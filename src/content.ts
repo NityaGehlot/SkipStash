@@ -1,6 +1,6 @@
 // Runs on youtube.com: finds the player and skips its ads.
 import type { CapturedAd } from './types.ts';
-import { PLAYER, RELOAD } from './youtube/selectors.ts';
+import { PLAYER, RELOAD, SHORTS } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
 let enabled = false; // until settings are read
@@ -29,6 +29,8 @@ function send(msg: object) {
     // The extension was updated while this tab was open; saving resumes after a reload.
   }
 }
+
+document.addEventListener(SHORTS, e => { if (enabled) e.preventDefault(); });
 
 /** Asks reload.ts, in the page itself, to reload the video. It answers by cancelling the event. */
 const restart = () => !document.dispatchEvent(new CustomEvent(RELOAD, { cancelable: true }));

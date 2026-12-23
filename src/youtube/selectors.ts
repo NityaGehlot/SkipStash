@@ -5,6 +5,11 @@
 export const PLAYER = '#movie_player';
 /** The event content.ts sends to reload.ts. */
 export const RELOAD = 'skipstash:reload';
+/** The event shorts.ts sends to content.ts. */
+export const SHORTS = 'skipstash:shorts';
+/** Where YouTube gets the next Shorts from, and where it keeps the first ones. */
+export const SHORTS_BATCH = '/youtubei/v1/reel/reel_watch_sequence';
+export const SHORTS_FIRST_BATCH = 'ytInitialReelWatchSequenceResponse';
 export const VIDEO = 'video';
 
 /** The player has one of these classes while an ad is playing. */

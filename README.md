@@ -3,6 +3,7 @@
 A browser extension that skips YouTube ads for you, and stashes the ones worth seeing later.
 
 - **Skips ads** in Chrome, Edge and Brave. No account needed.
+- **Removes ads from Shorts**, so they never come up while you scroll.
 - **Stashes skipped ads** when you're signed in: title, picture, link and how often you've seen each one.
 - **Sorts them by your interests** into "For you" and "Everything else".
 
