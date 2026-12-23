@@ -101,6 +101,12 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .popup footer button { flex: none; }
 #signedOut .primary { margin: 12px 0 6px; }
 
+/* Asks for something SkipStash can't do by itself */
+.nudge { display: grid; gap: 12px; justify-items: start; background: color-mix(in srgb, var(--marker) 26%, var(--page)); border-radius: 18px; padding: 16px 18px; }
+.popup .nudge { margin-bottom: 22px; }
+.page h1 + .nudge { margin-top: 20px; }
+.group .hint + .button, #ready .button { margin-top: 14px; }
+
 /* Pages */
 .page { max-width: 1240px; margin: 0 auto; padding: 24px 32px 96px; }
 .page > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }

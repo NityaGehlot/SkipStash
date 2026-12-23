@@ -101,7 +101,30 @@ async function closeAccount(uid: string) {
   }
 }
 
+/** YouTube tabs that were open before SkipStash was installed or updated. It can't work in them until they're refreshed. */
+async function oldTabs(): Promise<number[]> {
+  const tabs = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
+  const old = await Promise.all(tabs.map(async t => {
+    if (t.id === undefined || t.discarded) return []; // discarded tabs load afresh when opened
+    return chrome.tabs.sendMessage(t.id, 'there?', { frameId: 0 }).then(() => [], () => [t.id!]);
+  }));
+  const ids = old.flat();
+  await chrome.action.setBadgeBackgroundColor({ color: '#ffc933' });
+  await chrome.action.setBadgeText({ text: ids.length ? '!' : '' });
+  await chrome.storage.local.set({ oldTabs: ids.length }); // the popup and welcome page follow this
+  return ids;
+}
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  void oldTabs();
+  if (reason === 'install') void chrome.tabs.create({ url: 'welcome.html' });
+});
+
 async function answer(msg: any): Promise<object> {
+  if (msg.type === 'oldTabs') return { count: (await oldTabs()).length };
+  if (msg.type === 'refreshTabs') {
+    await Promise.all((await oldTabs()).map(id => chrome.tabs.reload(id)));
+    return {}; // each tab says 'started' once it is back
+  }
   if (msg.type === 'status') {
     const user = await cloud?.user();
     if (user) await setSignedIn(true); // YouTube must agree with what the popup and pages show
@@ -150,6 +173,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     adSeen(msg.ad).catch(() => undefined).then(() => reply({ ok: true }));
     return true; // keeps the worker awake until the ad is saved
   }
+  if (msg?.type === 'started') return void oldTabs();
   if (msg?.type === 'notCollecting') {
     if (!sender.url?.startsWith('https://www.youtube.com/')) return;
     notCollecting().catch(() => undefined).then(() => reply({ ok: true }));

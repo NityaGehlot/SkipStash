@@ -1,4 +1,4 @@
-import { $, ask, linkToSite, run, savingSwitch, type Status } from './ui.ts';
+import { $, ask, linkToSite, run, savingSwitch, type Status, watchOldTabs } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
@@ -28,3 +28,4 @@ $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ t
 chrome.storage.local.get('enabled').then(s => showEnabled(s.enabled !== false));
 linkToSite();
 void run(null, note, showAccount);
+void watchOldTabs(note);

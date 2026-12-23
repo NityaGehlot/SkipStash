@@ -20,8 +20,32 @@ export async function openBrowser() {
   });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const base = new URL('/', worker.url()).href;
+  // Installing opens the welcome page.
+  const welcome = context.pages().find(p => p.url().endsWith('welcome.html')) ?? (await context.waitForEvent('page', p => p.url().endsWith('welcome.html') || p.url() === 'about:blank'));
+  await welcome.waitForURL('**/welcome.html');
+  await welcome.getByText('YouTube ads will be skipped from now on').waitFor();
+  await welcome.close();
   const open = async (name: string) => { const page = await context.newPage(); await page.goto(base + name); return page; };
   return { context, worker, base, open };
+}
+
+/** Restarts the extension, as updating does, and waits until it answers again. */
+export async function restart(b: Awaited<ReturnType<typeof openBrowser>>) {
+  // Without Developer mode, Chrome turns extensions loaded from a folder off when they restart.
+  const settings = await b.context.newPage();
+  await settings.goto('chrome://extensions');
+  await settings.evaluate(() => (globalThis as any).chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }));
+  await settings.close();
+  await b.worker.evaluate(() => { setTimeout(() => (globalThis as any).chrome.runtime.reload(), 50); });
+  await new Promise(r => setTimeout(r, 700));
+  for (let i = 0; i < 20; i++) {
+    const page = await b.context.newPage();
+    const up = await page.goto(`${b.base}popup.html`).then(() => true, () => false);
+    await page.close();
+    if (up) return;
+    await new Promise(r => setTimeout(r, 200));
+  }
+  throw new Error('SkipStash did not come back');
 }
 
 /** Presses something that opens a new tab, and returns that tab. */

@@ -48,3 +48,7 @@ function attach() {
 }
 attach();
 setInterval(attach, 500);
+
+// Lets the background worker tell which YouTube tabs SkipStash is working in.
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => { if (msg === 'there?') reply(true); });
+if (window === window.top) chrome.storage.local.get('oldTabs').then(s => { if (s.oldTabs) send({ type: 'started' }); });

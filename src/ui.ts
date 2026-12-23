@@ -110,3 +110,16 @@ export async function savingSwitch(button: HTMLElement, note: HTMLElement) {
   show((await ask<{ prefs: Preferences }>({ type: 'getPrefs' })).prefs.saving);
   button.removeAttribute('disabled');
 }
+
+/** Points out YouTube tabs that need a refresh before SkipStash works in them, for as long as there are any. */
+export async function watchOldTabs(note: HTMLElement, changed: (count: number) => void = () => {}) {
+  const show = (count: number) => {
+    $('oldTabs').hidden = count === 0;
+    changed(count);
+  };
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.oldTabs) show(Number(changes.oldTabs.newValue ?? 0));
+  });
+  $('refreshTabs').onclick = () => run($('refreshTabs'), note, async () => { await ask({ type: 'refreshTabs' }); });
+  show((await ask<{ count: number }>({ type: 'oldTabs' })).count);
+}

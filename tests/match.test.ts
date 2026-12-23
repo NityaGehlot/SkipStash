@@ -7,8 +7,8 @@ import type { Preferences, SavedAd } from '../src/types.ts';
 const ad = (over: Partial<SavedAd>): SavedAd => ({ id: '1', firstSeen: 1, lastSeen: 1, timesSeen: 1, favorite: false, ...over });
 const prefs = (over: Partial<Preferences> = {}): Preferences => ({ topics: [], keywords: [], blocked: [], saving: true, ...over });
 
-test('has the seventeen topics', () => {
-  assert.deepEqual(TOPICS.map(t => t.label), ['Tech', 'Gaming', 'Fitness', 'Wellness', 'Sports', 'Food', 'Travel', 'Fashion', 'Beauty', 'Finance',
+test('has the eighteen topics', () => {
+  assert.deepEqual(TOPICS.map(t => t.label), ['Tech', 'AI', 'Gaming', 'Fitness', 'Wellness', 'Sports', 'Food', 'Travel', 'Fashion', 'Beauty', 'Finance',
     'Education', 'Home', 'Cars', 'Entertainment', 'Health', 'Pets', 'Business']);
 });
 test('a chosen topic puts the ad under For you', () => {
@@ -19,6 +19,11 @@ test('a chosen topic puts the ad under For you', () => {
 test('wellness ads count as Wellness', () => {
   for (const title of ['Calm: sleep and meditation', 'Yoga retreats', 'Daily self-care, delivered', 'Mindfulness made easy'])
     assert.ok(matchAd(ad({ title }), prefs({ topics: ['wellness'] })).forYou, title);
+});
+test('AI ads count as AI, but words and sites that only contain it do not', () => {
+  for (const title of ['Meet your new AI assistant', 'A chatbot for your shop', 'AI-powered notes'])
+    assert.ok(matchAd(ad({ title }), prefs({ topics: ['ai'] })).forYou, title);
+  assert.ok(!matchAd(ad({ title: 'Fly with Air Maine', link: 'https://acme.ai/' }), prefs({ topics: ['ai'] })).forYou);
 });
 test('sports ads count as Sports', () => {
   for (const title of ['NFL Sunday tickets', 'New football boots', 'Watch the playoffs live'])

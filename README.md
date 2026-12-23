@@ -18,10 +18,10 @@ A browser extension that skips YouTube ads for you, and stashes the ones worth s
 2. Go to `chrome://extensions` (Edge: `edge://extensions`, Brave: `brave://extensions`).
 3. Turn on **Developer mode**.
 4. Choose **Load unpacked** and pick the `SkipStash` folder.
-5. Reload any YouTube tabs that are already open.
+5. SkipStash opens a welcome page. If YouTube was already open, press **Refresh YouTube** there.
 
 **To update**, download it again, replace the folder with the new one, and press the reload arrow on SkipStash in
-the extensions page.
+the extensions page. If its icon shows a yellow **!**, press it and choose **Refresh YouTube**.
 
 Skipping works right away, with no account.
 

@@ -6,6 +6,7 @@ const topic = (label: string, words: string): Topic => ({ id: label.toLowerCase(
 
 export const TOPICS: Topic[] = [
   topic('Tech', 'tech, technology, laptop, computer, phone, smartphone, tablet, software, app, ai, gadget, headphone, earbud, camera, vpn, antivirus, internet, wifi, 5g, smartwatch, cloud, coding'),
+  topic('AI', 'ai, a.i., artificial intelligence, chatbot, chatgpt, openai, claude, anthropic, gemini, copilot, midjourney, perplexity, llm, machine learning, generative, deepfake, ai-powered, neural network'),
   topic('Gaming', 'game, gaming, gamer, playstation, xbox, nintendo, steam, console, esports, rpg, multiplayer, roblox, minecraft'),
   topic('Fitness', 'fitness, gym, workout, exercise, running, runner, yoga, protein, training, athlete, sportswear, cycling, treadmill, marathon, muscle'),
   topic('Wellness', 'wellness, wellbeing, well-being, meditation, meditate, mindfulness, mindful, yoga, pilates, sleep, relaxation, relax, stress, self-care, self care, spa, massage, breathwork, mental health, therapy, sauna, journaling, vitamin, supplement'),
