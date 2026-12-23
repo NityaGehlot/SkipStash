@@ -83,6 +83,22 @@ test('a closing card that ignores Skip is passed by reloading the video where it
   assert.equal((await state(mid)).muted, false);
 });
 
+test('if YouTube wrongly thinks saving is off, it corrects itself and saves the next ad', async () => {
+  const mine = await b.open('ads.html');
+  for (const stale of [{ signedIn: false }, { saving: false }]) {
+    await mine.waitForTimeout(500);
+    await b.worker.evaluate(s => (globalThis as any).chrome.storage.local.set(s), stale);
+    const name = `Late ${Object.keys(stale)[0]}`;
+    const page = await fakeYouTube(b.context, [{ title: 'First', site: 'first.example.com' }, { title: name, site: 'late.example.com' }]);
+    await page.waitForFunction(() => (window as any).log.includes('video'));
+    let titles: string[] = [];
+    for (let i = 0; i < 30 && !titles.includes(name); i++) { await mine.waitForTimeout(100); titles = (await ask(mine, { type: 'listAds' })).ads.map((a: any) => a.title); }
+    assert.ok(titles.includes(name), `${name} missing from ${titles}`);
+    await page.close();
+  }
+  assert.match((await ask(mine, { type: 'report' })).report, /not read/);
+});
+
 test('an ad that could not be read shows up in the problem report, without its words', async () => {
   const page = await fakeYouTube(b.context, [{ title: '', site: '' }]);
   await page.waitForFunction(() => (window as any).log.includes('video'));

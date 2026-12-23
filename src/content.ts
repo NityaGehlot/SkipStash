@@ -43,7 +43,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onUnread: parts => send({ type: 'unread', parts }), now: Date.now, restart }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: () => send({ type: 'notCollecting' }), onUnread: parts => send({ type: 'unread', parts }), now: Date.now, restart }),
   };
 }
 attach();

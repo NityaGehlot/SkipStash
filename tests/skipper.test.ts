@@ -10,7 +10,7 @@ const LINK = (t: string) => `<button class="ytp-visit-advertiser-link">${t.toLow
 const TITLE = (t: string) => HEADLINE(t) + LINK(t);
 const SKIP = '<button class="ytp-skip-ad-button">Skip</button>';
 
-function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean; onUnread?: (names: string[]) => void } = {}) {
+function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean; onUnread?: (names: string[]) => void; readFor?: number } = {}) {
   const doc = new JSDOM('<div id="movie_player"><video></video><div id="overlay"></div></div>').window.document;
   const player = doc.querySelector<HTMLElement>('#movie_player')!;
   const overlay = doc.querySelector('#overlay')!;
@@ -20,7 +20,7 @@ function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart
   Object.defineProperty(video, 'currentTime', { get: () => media.currentTime, set: v => (media.currentTime = v) });
   const ads: CapturedAd[] = [];
   let clock = 0;
-  const skipper = createSkipper({ player, enabled: () => true, collect: () => true, onAd: a => ads.push(a), now: () => clock, ...over });
+  const skipper = createSkipper({ player, enabled: () => true, collect: () => true, onAd: a => ads.push(a), now: () => clock, readFor: 0, ...over });
   const startAd = (src: string, html = '', duration = 15) => {
     Object.assign(media, { currentSrc: src, duration, currentTime: 0 });
     overlay.innerHTML = html;
@@ -229,4 +229,21 @@ test('an ad that could not be read is reported by class names only', () => {
   s.startAd('ad2', TITLE('Bolt')); s.tick(8); s.endAd(); s.tick();
   assert.equal(missed.length, 1);
   s.skipper.stop();
+});
+
+run('while saving, holds each ad long enough to read it, then skips', { readFor: 1500 }, s => {
+  s.startAd('ad1', TITLE('Acme') + SKIP);
+  let clicks = 0;
+  s.overlay.querySelector('.ytp-skip-ad-button')!.addEventListener('click', () => clicks++);
+  s.tick(5);
+  assert.equal(s.ads.length, 1, 'saved as soon as it is read');
+  assert.equal(clicks, 0);
+  assert.equal(s.media.currentTime, 0);
+  s.tick(4);
+  assert.ok(clicks > 0);
+  assert.equal(s.media.currentTime, 15);
+});
+run('with saving off, does not hold ads', { readFor: 1500, collect: () => false }, s => {
+  s.startAd('ad1', TITLE('Acme')); s.tick(2);
+  assert.equal(s.media.currentTime, 15);
 });

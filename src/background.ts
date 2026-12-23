@@ -1,12 +1,12 @@
 // The background worker: accounts, saving ads, and answering the popup and pages.
 import { connectCloud } from './cloud.ts';
 import { isBlocked } from './match.ts';
-import { createQueue } from './queue.ts';
+import { createQueue, line } from './queue.ts';
 import { SITE } from './site.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
 import type { CapturedAd, Preferences, SavedAd } from './types.ts';
 
-type Event = { at: string; what: 'saved' | 'unread' | 'left out' | 'failed'; why?: string; parts?: string[] };
+type Event = { at: string; what: 'saved' | 'unread' | 'not read' | 'left out' | 'failed'; why?: string; parts?: string[] };
 let noting: Promise<unknown> = Promise.resolve();
 /** Remembers, on this computer only, what became of recent ads, for the problem report. Never an ad's words. */
 function note(what: Event['what'], more: Partial<Event> = {}) {
@@ -26,15 +26,21 @@ const setSignedIn = (signedIn: boolean) => chrome.storage.local.set({ signedIn }
 if (cloud) cloud.onUser(uid => { setSignedIn(uid !== null); if (uid) void sendWaiting(uid); });
 else void setSignedIn(false);
 
+/** Reading and changing interests take turns, so an old answer can never overwrite a newer choice. */
+const prefsLine = line();
+
 /** Keeps a copy on this computer. `saving` is separate so the YouTube script and pages can follow it. */
 const keepPrefs = (uid: string, prefs: Preferences) => chrome.storage.local.set({ prefs: { uid, ...prefs }, saving: prefs.saving });
 
+const freshPrefs = (uid: string) => prefsLine(async () => {
+  const prefs = await cloud!.getPrefs(uid);
+  await keepPrefs(uid, prefs);
+  return prefs;
+});
 /** Interests from the cloud, or the last copy on this computer when offline. */
 async function prefsFor(uid: string): Promise<Preferences> {
   try {
-    const prefs = await cloud!.getPrefs(uid);
-    await keepPrefs(uid, prefs);
-    return prefs;
+    return await freshPrefs(uid);
   } catch {
     const { prefs } = await chrome.storage.local.get('prefs') as { prefs?: Preferences & { uid: string } };
     return cleanPrefs(prefs?.uid === uid ? prefs : undefined);
@@ -67,12 +73,22 @@ async function adSeen(ad: CapturedAd) {
   await sendWaiting(user.uid, prefs);
 }
 
-async function changePrefs(uid: string, change: (old: Preferences) => Preferences) {
+/** YouTube came to an ad believing nobody is signed in, or that saving is off. Corrects it if that's wrong. */
+async function notCollecting() {
+  const user = await cloud?.user();
+  if (!user || closing) return;
+  const { signedIn, saving } = await chrome.storage.local.get(['signedIn', 'saving']);
+  const prefs = await freshPrefs(user.uid);
+  if (!signedIn) await setSignedIn(true);
+  if (prefs.saving) note('not read', { why: `signed in: ${signedIn}, saving: ${saving}` });
+}
+
+const changePrefs = (uid: string, change: (old: Preferences) => Preferences) => prefsLine(async () => {
   const prefs = change(await cloud!.getPrefs(uid));
   await cloud!.setPrefs(uid, prefs);
   await keepPrefs(uid, prefs);
   return {};
-}
+});
 
 async function closeAccount(uid: string) {
   closing = true;
@@ -88,6 +104,7 @@ async function closeAccount(uid: string) {
 async function answer(msg: any): Promise<object> {
   if (msg.type === 'status') {
     const user = await cloud?.user();
+    if (user) await setSignedIn(true); // YouTube must agree with what the popup and pages show
     return { configured: cloud !== null, email: user?.email ?? null, uid: user?.uid ?? null, hasPassword: user?.providerData.some(p => p.providerId === 'password') ?? false };
   }
   if (!cloud) throw { code: 'not-configured' };
@@ -111,14 +128,14 @@ async function answer(msg: any): Promise<object> {
     case 'setFavorite': await cloud.setFavorite(uid, String(msg.id), msg.favorite === true); return {};
     case 'deleteAd': await cloud.deleteAd(uid, String(msg.id)); return {};
     case 'deleteAll': await queue.clear(uid); await cloud.deleteAllAds(uid); return {};
-    case 'getPrefs': return { prefs: await cloud.getPrefs(uid) };
+    case 'getPrefs': return { prefs: await freshPrefs(uid) };
     case 'setPrefs': return changePrefs(uid, old => ({ ...cleanPrefs(msg.prefs), saving: old.saving }));
     case 'setSaving': return changePrefs(uid, old => ({ ...old, saving: msg.saving === true }));
     case 'sendWaiting': await sendWaiting(uid); return { waiting: await queue.count(uid) };
     case 'report': {
       await noting;
-      const { events = [], saving } = await chrome.storage.local.get(['events', 'saving']);
-      return { report: JSON.stringify({ version: chrome.runtime.getManifest().version, saving, waiting: await queue.count(uid), events }, null, 1) };
+      const { events = [], saving, signedIn } = await chrome.storage.local.get(['events', 'saving', 'signedIn']);
+      return { report: JSON.stringify({ version: chrome.runtime.getManifest().version, signedIn, saving, waiting: await queue.count(uid), events }, null, 1) };
     }
     case 'deleteAccount': await cloud.confirmPassword(password); await closeAccount(uid); return {};
     case 'deleteGoogleAccount': await cloud.confirmGoogle(String(msg.token)); await closeAccount(uid); return {};
@@ -132,6 +149,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!sender.url?.startsWith('https://www.youtube.com/')) return;
     adSeen(msg.ad).catch(() => undefined).then(() => reply({ ok: true }));
     return true; // keeps the worker awake until the ad is saved
+  }
+  if (msg?.type === 'notCollecting') {
+    if (!sender.url?.startsWith('https://www.youtube.com/')) return;
+    notCollecting().catch(() => undefined).then(() => reply({ ok: true }));
+    return true;
   }
   if (msg?.type === 'unread') {
     if (sender.url?.startsWith('https://www.youtube.com/') && Array.isArray(msg.parts)) note('unread', { parts: msg.parts.slice(0, 80).map(String) });

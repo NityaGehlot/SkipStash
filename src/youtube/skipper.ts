@@ -7,6 +7,8 @@ const CHECK_EVERY = 250;
 const PRESS_EVERY = 500;
 /** How long to wait for an ad's details to appear before skipping without them. */
 const DETAILS_WAIT = 1000;
+/** While saving, an ad stays up at least this long, so there is time to read it. */
+const READ_FOR = 1500;
 /** Anything longer is only jumped after its Skip button failed, in case it is really the video. */
 const LONGEST_UNSKIPPABLE = 180;
 /** What plays this long with no ad showing is the video itself, and is never skipped. */
@@ -28,6 +30,9 @@ type Options = {
   onAd: (ad: CapturedAd) => void;
   /** An ad went by without its details being found. */
   onUnread?: (parts: string[]) => void;
+  /** An ad came up while not collecting. */
+  onNotCollecting?: () => void;
+  readFor?: number;
   now: () => number;
   /** Restarts the video to get past a closing card. Returns false if it can't. */
   restart?: () => boolean;
@@ -52,7 +57,7 @@ function findSkip(player: HTMLElement): HTMLElement | undefined {
   return known ?? [...player.querySelectorAll<HTMLElement>('button')].find(b => SKIP_WORDS.test(b.textContent?.trim() ?? '') && pressable(b));
 }
 
-export function createSkipper({ player, enabled, collect, onAd, now, onUnread, restart = () => false }: Options) {
+export function createSkipper({ player, enabled, collect, onAd, now, onUnread, onNotCollecting, readFor = READ_FOR, restart = () => false }: Options) {
   let sound: { video: HTMLVideoElement; wasMuted: boolean } | null = null;
   let current: Current | null = null;
   let reported = new Set<string>(); // during this ad break
@@ -86,9 +91,15 @@ export function createSkipper({ player, enabled, collect, onAd, now, onUnread, r
     timer = undefined;
   }
 
-  /** Reads the ad's details. Returns true once we have them, or have waited long enough. */
+  /** Reads the ad's details. Returns true once it is fine to skip the ad. */
   function detailsDone(c: Current): boolean {
-    if (c.read || !collect()) return true;
+    if (!collect()) return true;
+    const found = c.read || read(c);
+    return found && now() - c.since >= readFor;
+  }
+
+  /** Returns true once we have the details, or have waited long enough. */
+  function read(c: Current): boolean {
     let ad: CapturedAd | null = null;
     try {
       ad = readAd(player, now());
@@ -151,6 +162,7 @@ export function createSkipper({ player, enabled, collect, onAd, now, onUnread, r
       const first = current === null;
       leave();
       current = { media, since: now(), first, lastRead: '', read: false, parts: [], clicked: false, pressedAt: -Infinity };
+      if (!collect()) onNotCollecting?.();
       detailsDone(current);
       return; // look twice before acting, in case the player is just switching back to the video
     }

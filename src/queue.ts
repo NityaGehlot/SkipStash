@@ -11,7 +11,7 @@ type Item = { key: string; uid: string; ad: CapturedAd; tries?: number };
 type Storage = { get(key: string): Promise<Record<string, unknown>>; set(items: Record<string, unknown>): Promise<void> };
 
 /** Runs jobs one after another. */
-function line() {
+export function line() {
   let last: Promise<unknown> = Promise.resolve();
   return <T>(job: () => Promise<T>): Promise<T> => {
     const result = last.then(job);
