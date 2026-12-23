@@ -1,11 +1,13 @@
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
-import { $, ask, el, run, type Status } from './ui.ts';
+import { $, ask, el, openAccount, run } from './ui.ts';
 
 const keywords = $<HTMLTextAreaElement>('keywords');
 const blocked = $<HTMLTextAreaElement>('blocked');
 const boxes = TOPICS.map(t => el('input', { type: 'checkbox', value: t.id }));
 $('topics').append(...TOPICS.map((t, i) => el('label', {}, boxes[i], t.label)));
+
+let deleting = false;
 
 const lines = (text: string) => text.split(/[\n,]/);
 
@@ -29,14 +31,20 @@ $('closeForm').onsubmit = e => {
   e.preventDefault();
   if (!confirm('Delete your account and every stashed ad? This can’t be undone.')) return;
   void run($('close'), $('closeNote'), async () => {
-    await ask({ type: 'deleteAccount', password: $<HTMLInputElement>('password').value });
+    deleting = true; // stay here to confirm, rather than reloading as signed out
+    try {
+      await ask({ type: 'deleteAccount', password: $<HTMLInputElement>('password').value });
+    } catch (e) {
+      deleting = false;
+      throw e;
+    }
     $('signedIn').hidden = true;
     $('gone').hidden = false;
   });
 };
 
 void (async () => {
-  const { email } = await ask<Status>({ type: 'status' });
+  const { email } = await openAccount(() => deleting);
   $('signedOut').hidden = email !== null;
   if (email === null) return;
   $('signedIn').hidden = false;

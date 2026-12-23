@@ -1,9 +1,21 @@
 // Small helpers shared by the popup and pages.
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
+let account: string | undefined;
+
+/** Ties this page to the account it was opened with, and reloads it when someone signs in or out. */
+export async function openAccount(leaving: () => boolean = () => false): Promise<Status> {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.signedIn && !leaving()) location.reload();
+  });
+  const status = await ask<Status>({ type: 'status' });
+  account = status.uid ?? undefined;
+  return status;
+}
+
 /** Asks the background worker; throws a readable message if it fails. */
 export async function ask<T = object>(msg: object): Promise<T> {
-  const r = await chrome.runtime.sendMessage(msg);
+  const r = await chrome.runtime.sendMessage(account ? { ...msg, uid: account } : msg);
   if (r?.error) throw new Error(r.error);
   return r as T;
 }

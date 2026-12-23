@@ -4,7 +4,11 @@ import { JSDOM } from 'jsdom';
 import { createSkipper } from '../src/youtube/skipper.ts';
 import type { CapturedAd } from '../src/types.ts';
 
-const TITLE = (t: string) => `<div class="ytp-ad-avatar-lockup-card__headline">${t}</div>`;
+const HEADLINE = (t: string) => `<div class="ytp-ad-avatar-lockup-card__headline">${t}</div>`;
+const LINK = (t: string) => `<button class="ytp-visit-advertiser-link">${t.toLowerCase()}.com</button>`;
+/** An ad with all its details on screen. */
+const TITLE = (t: string) => HEADLINE(t) + LINK(t);
+const SKIP = '<button class="ytp-skip-ad-button">Skip</button>';
 
 function setup(over: { enabled?: () => boolean; collect?: () => boolean } = {}) {
   const doc = new JSDOM('<div id="movie_player"><video></video><div id="overlay"></div></div>').window.document;
@@ -46,7 +50,7 @@ run('mutes and jumps to the end of an ad with no skip button', {}, s => {
 run('presses Skip when it is there, and jumps if that did nothing', {}, s => {
   s.startAd('ad1', TITLE('Acme') + '<button class="ytp-skip-ad-button">Skip</button>');
   let clicks = 0;
-  s.overlay.querySelector('button')!.addEventListener('click', () => clicks++);
+  s.overlay.querySelector('.ytp-skip-ad-button')!.addEventListener('click', () => clicks++);
   s.tick(2);
   assert.equal(clicks, 1);
   assert.equal(s.media.currentTime, 0);
@@ -84,6 +88,7 @@ run('waits when the ad has not loaded yet', {}, s => {
 run('reports one ad once, and two ads in a row as two', {}, s => {
   s.startAd('ad1', TITLE('Acme')); s.tick(8);
   s.startAd('ad2', TITLE('Bolt')); s.tick(8);
+  assert.equal(s.media.currentTime, 15);
   assert.deepEqual(s.ads.map(a => a.title), ['Acme', 'Bolt']);
 });
 run('details left over from the previous ad are not saved again', {}, s => {
@@ -94,8 +99,8 @@ run('details left over from the previous ad are not saved again', {}, s => {
 });
 run('waits a moment for details to finish appearing', {}, s => {
   s.startAd('ad1'); s.tick(2);
-  s.overlay.innerHTML = TITLE('Acme'); s.tick(1);
-  s.overlay.innerHTML += '<button class="ytp-visit-advertiser-link">acme.com</button>'; s.tick(3);
+  s.overlay.innerHTML = HEADLINE('Acme'); s.tick(2);
+  s.overlay.innerHTML += LINK('Acme'); s.tick(3);
   assert.equal(s.ads.length, 1);
   assert.equal(s.ads[0].link, 'https://acme.com/');
 });
@@ -119,4 +124,40 @@ run('collects nothing, and does not wait for details, when signed out', { collec
 run('never jumps something as long as a real video without a skip button', {}, s => {
   s.startAd('main', '', 600); s.tick(20);
   assert.equal(s.media.currentTime, 0);
+});
+
+for (const collect of [true, false]) {
+  const who = collect ? 'signed in' : 'signed out';
+  run(`short video that starts just before YouTube says the ad is over is not jumped, ${who}`, { collect: () => collect }, s => {
+    s.startAd('ad1', TITLE('Acme')); s.tick(6);
+    Object.assign(s.media, { currentSrc: 'main', duration: 120, currentTime: 0 });
+    s.tick(3);
+    assert.equal(s.media.currentTime, 0);
+    s.endAd(); s.media.duration = 120; s.media.currentTime = 1; s.tick(3);
+    assert.equal(s.media.currentTime, 1);
+    assert.equal(s.video.muted, false);
+  });
+  run(`video still loaded when a mid-roll ad is announced is not jumped, ${who}`, { collect: () => collect }, s => {
+    s.media.duration = 120;
+    s.tick(10); // watching for a while
+    s.startAd('main', SKIP, 120); s.media.currentTime = 42;
+    s.tick(20);
+    assert.equal(s.media.currentTime, 42);
+    s.startAd('ad1', TITLE('Acme')); s.tick(8);
+    assert.equal(s.media.currentTime, 15);
+  });
+  run(`a hidden Skip button does not allow jumping a long video, ${who}`, { collect: () => collect }, s => {
+    s.startAd('main', SKIP.replace('<button', '<button style="display:none"'), 600);
+    let clicks = 0;
+    s.overlay.querySelector('button')!.addEventListener('click', () => clicks++);
+    s.tick(20);
+    assert.equal(clicks, 0);
+    assert.equal(s.media.currentTime, 0);
+  });
+}
+run('an ad whose length loads late is saved once, with its link', {}, s => {
+  s.startAd('ad1', HEADLINE('Acme'), NaN); s.tick(5);
+  s.overlay.innerHTML += LINK('Acme'); s.media.duration = 15; s.tick(8);
+  assert.equal(s.ads.length, 1);
+  assert.equal(s.media.currentTime, 15);
 });

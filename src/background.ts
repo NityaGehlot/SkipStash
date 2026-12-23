@@ -57,6 +57,8 @@ async function answer(msg: any): Promise<object> {
 
   const uid = (await cloud.user())?.uid;
   if (!uid) throw { code: 'signed-out' };
+  // A tab opened under another account must not change this one.
+  if (msg.uid !== undefined && msg.uid !== uid) throw { code: 'account-changed' };
   switch (msg.type) {
     case 'signOut': await cloud.signOut(); return {};
     case 'listAds': return { ads: await cloud.listAds(uid) };

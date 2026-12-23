@@ -39,3 +39,15 @@ test('blocking covers the advertiser and its site, but not lookalikes', () => {
   assert.ok(isBlocked({ title: 'Acme', seenAt: 1 }, ['acme']), 'title stands in when no advertiser is shown');
   assert.ok(!isBlocked({ advertiser: 'Acmeville', title: 'Better than Acme', seenAt: 1 }, ['acme']));
 });
+test('website endings and app store addresses do not count as topics', () => {
+  for (const link of ['https://apps.apple.com/x', 'https://acme.ai/', 'https://acme.tv/', 'https://play.google.com/store'])
+    assert.deepEqual(matchAd(ad({ title: 'Acme', link }), prefs()).topics, [], link);
+});
+test('blocking works with a pasted address', () => {
+  for (const b of ['https://www.acme.com/shop', 'www.acme.com', 'acme.com'])
+    assert.ok(isBlocked({ title: 'Shoes', link: 'https://shop.acme.com/', seenAt: 1 }, [b]), b);
+});
+test('curly and straight apostrophes are the same, and "allergies" is "allergy"', () => {
+  assert.ok(matchAd(ad({ title: 'McDonald’s menu' }), prefs({ keywords: ["McDonald's"] })).forYou);
+  assert.ok(matchAd(ad({ title: 'Beat allergies' }), prefs({ topics: ['health'] })).forYou);
+});

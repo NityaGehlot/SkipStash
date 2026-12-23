@@ -32,3 +32,7 @@ test('button wording is not mistaken for a link, and an anchor address is used',
     readAd(player('<a class="ytp-visit-advertiser-link" href="https://www.googleadservices.com/pagead/aclk?adurl=https%3A%2F%2Facme.com%2Fa">Learn more</a>'), 5),
     { link: 'https://acme.com/a', seenAt: 5 });
 });
+test('cutting a long title never leaves half an emoji', () => {
+  const title = readAd(player(`<div class="ytp-ad-avatar-lockup-card__headline">${'x'.repeat(199)}😀😀</div>`), 5)!.title!;
+  assert.equal(title, 'x'.repeat(199));
+});

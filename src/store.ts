@@ -3,8 +3,9 @@ import type { CapturedAd, Preferences, SavedAd } from './types.ts';
 
 /** The same ad always gets the same id, so repeats land on one entry. */
 export async function adId(ad: CapturedAd): Promise<string> {
+  // The link can load late, so it only identifies ads that have no words.
   let place = '';
-  if (ad.link) {
+  if (ad.link && !ad.title && !ad.advertiser) {
     const url = new URL(ad.link);
     place = url.host + url.pathname;
   }
@@ -55,6 +56,7 @@ const MESSAGES: Record<string, string> = {
   'auth/operation-not-allowed': 'Email sign-in isn’t turned on in Firebase yet. See the README.',
   'permission-denied': 'Firebase refused that. Check that firestore.rules is published (see the README).',
   unavailable: 'Can’t connect. Check your internet and try again.',
+  'account-changed': 'A different account is signed in now. Reload this page.',
   'signed-out': 'You’re signed out. Sign in and try again.',
 };
 

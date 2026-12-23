@@ -11,7 +11,7 @@ A browser extension that skips YouTube ads for you, and stashes the ones worth s
 
 ## Install it
 
-You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22 or newer.
+You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) (the current LTS version).
 
 ```bash
 git clone https://github.com/NityaGehlot/SkipStash.git

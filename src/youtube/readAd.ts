@@ -7,7 +7,7 @@ const MAX_TEXT = 200;
 function text(player: Element, selectors: string[]): string | undefined {
   for (const s of selectors) {
     const t = player.querySelector(s)?.textContent?.replace(/\s+/g, ' ').trim();
-    if (t) return t.slice(0, MAX_TEXT);
+    if (t) return t.slice(0, MAX_TEXT).replace(/[\uD800-\uDBFF]$/, ''); // never half an emoji
   }
 }
 

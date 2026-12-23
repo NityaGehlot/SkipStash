@@ -84,3 +84,11 @@ test('Delete all asks first', async () => {
   await page.getByText('Nothing here yet').waitFor();
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 0);
 });
+test('a tab left open from one account cannot touch another account', async () => {
+  const old = (await ask(page, { type: 'status' })).uid;
+  await ask(page, { type: 'signOut' });
+  await page.getByText('Sign in to see your stash').waitFor(); // the open tab notices by itself
+  await signUp(b.open);
+  for (const type of ['deleteAll', 'setPrefs', 'deleteAd', 'setFavorite', 'deleteAccount'])
+    assert.match((await ask(page, { type, uid: old })).error ?? '', /different account/, type);
+});

@@ -1,7 +1,7 @@
 import { linkHost, matchAd } from './match.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, ask, el, run, type Status } from './ui.ts';
+import { $, ask, el, openAccount, run } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
@@ -83,7 +83,7 @@ $('deleteAll').onclick = () => {
 
 void run(null, $('note'), async () => {
   try {
-    if ((await ask<Status>({ type: 'status' })).email === null) {
+    if ((await openAccount()).email === null) {
       $('empty').textContent = 'Sign in to see your stash. Use the SkipStash button in your browser’s toolbar.';
       return;
     }

@@ -30,7 +30,10 @@ function sendAd(ad: CapturedAd) {
 // YouTube swaps pages without reloading, so keep checking that we hold the current player.
 function attach() {
   const player = document.querySelector<HTMLElement>(PLAYER);
-  if (player === (attached?.player ?? null)) return;
+  if (player === (attached?.player ?? null)) {
+    attached?.skipper.check(); // between ads, this is how it learns what the real video is
+    return;
+  }
   attached?.skipper.stop();
   attached = player && {
     player,

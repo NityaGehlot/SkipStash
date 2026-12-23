@@ -29,3 +29,7 @@ test('errors read like plain English', () => {
   assert.equal(friendlyError({ code: 'auth/email-already-in-use' }), 'That email already has an account. Sign in instead.');
   assert.match(friendlyError(new Error('???')), /Something went wrong/);
 });
+test('the same ad with and without its link is one entry', async () => {
+  assert.equal(await adId({ title: 'Shoes', seenAt: 1 }), await adId({ title: 'Shoes', link: 'https://acme.com/', seenAt: 1 }));
+  assert.notEqual(await adId({ link: 'https://a.com/', seenAt: 1 }), await adId({ link: 'https://b.com/', seenAt: 1 }));
+});

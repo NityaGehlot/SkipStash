@@ -56,3 +56,32 @@ test('clear forgets one person’s waiting ads', async () => {
   for (const who of ['alice', 'bob']) await q.drain(who, async a => { sent.push(a.seenAt); });
   assert.deepEqual(sent, [2]);
 });
+test('an ad seen while a save hangs is stored right away', async () => {
+  const store = memory();
+  const q = createQueue(store);
+  await q.enqueue('alice', ad(1));
+  void q.drain('alice', () => new Promise(() => {}));
+  await new Promise(r => setTimeout(r, 20));
+  await Promise.race([q.enqueue('alice', ad(2)), new Promise((_, no) => setTimeout(() => no(new Error('stuck')), 300))]);
+  assert.equal(((await store.get('queue')).queue as unknown[]).length, 2);
+});
+test('an ad that can never be saved is given up on, without holding up others', async () => {
+  const q = createQueue(memory());
+  let tries = 0;
+  const sent: number[] = [];
+  await q.enqueue('alice', ad(1)); await q.enqueue('alice', ad(2));
+  for (let i = 0; i < 30; i++) await q.drain('alice', async a => {
+    if (a.seenAt === 1) { tries++; throw Object.assign(new Error('bad'), { code: 'invalid-argument' }); }
+    sent.push(a.seenAt);
+  });
+  assert.deepEqual(sent, [2]);
+  assert.equal(tries, 20);
+});
+test('being offline never uses up tries', async () => {
+  const q = createQueue(memory());
+  const sent: number[] = [];
+  await q.enqueue('alice', ad(1));
+  for (let i = 0; i < 30; i++) await q.drain('alice', async () => { throw Object.assign(new Error('x'), { code: 'unavailable' }); });
+  await q.drain('alice', async a => { sent.push(a.seenAt); });
+  assert.deepEqual(sent, [1]);
+});

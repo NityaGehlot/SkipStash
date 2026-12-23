@@ -22,3 +22,10 @@ test('refuses anything that is not a web link', () => {
 test('removes all known tracking parameters', () => {
   assert.equal(cleanLink('https://a.com/?gclid=1&gbraid=2&wbraid=3&fbclid=4&utm_campaign=5&id=6'), 'https://a.com/?id=6');
 });
+test('an ad tracker inside an ad link is not a destination', () => {
+  assert.equal(cleanLink('https://www.googleadservices.com/pagead/aclk?adurl=https%3A%2F%2Fad.doubleclick.net%2Fddm%2Ftrackclk%2FN1'), undefined);
+});
+test('understands YouTube’s shortened redirect addresses', () => {
+  assert.equal(cleanLink('/redirect?q=https%3A%2F%2Facme.com%2F'), 'https://acme.com/');
+  assert.equal(cleanLink('//acme.com/x'), 'https://acme.com/x');
+});
