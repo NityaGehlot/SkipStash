@@ -1,0 +1,58 @@
+// Opens a real browser with the test build of SkipStash loaded.
+import { chromium, type BrowserContext, type Page } from 'playwright';
+import { resolve } from 'node:path';
+
+export async function openBrowser() {
+  const dir = resolve('dist-test');
+  const context = await chromium.launchPersistentContext('', {
+    channel: 'chromium',
+    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--autoplay-policy=no-user-gesture-required'],
+  });
+  context.setDefaultTimeout(8000);
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  const base = new URL('/', worker.url()).href;
+  const open = async (name: string) => { const page = await context.newPage(); await page.goto(base + name); return page; };
+  return { context, worker, base, open };
+}
+
+export async function signUp(open: (n: string) => Promise<Page>, email = `u${Date.now()}${Math.random().toString(36).slice(2)}@example.com`) {
+  const popup = await open('popup.html');
+  await popup.getByLabel('Email').fill(email);
+  await popup.getByLabel('Password').fill('secret123');
+  await popup.getByRole('button', { name: 'Create account' }).click();
+  await popup.getByText(email).waitFor();
+  return { popup, email };
+}
+
+/** Asks the background worker something, as one of our own pages would. */
+export const ask = (page: Page, msg: object) => page.evaluate(m => (globalThis as any).chrome.runtime.sendMessage(m), msg) as Promise<any>;
+
+export type FakeAd = { title: string; site: string; skippable?: boolean };
+
+/** An imitation of YouTube's player: plays the ads, then the video, using silent audio. */
+export async function fakeYouTube(context: BrowserContext, ads: FakeAd[]) {
+  await context.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html>
+<div id="movie_player"><video></video><div id="overlay"></div></div>
+<script>
+const silence = s => { const n = 8000 * s, b = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  t(0,'RIFF'); b.setUint32(4,36+n,true); t(8,'WAVEfmt '); b.setUint32(16,16,true); b.setUint16(20,1,true); b.setUint16(22,1,true);
+  b.setUint32(24,8000,true); b.setUint32(28,8000,true); b.setUint16(32,1,true); b.setUint16(34,8,true); t(36,'data'); b.setUint32(40,n,true);
+  for (let i = 44; i < 44 + n; i++) b.setUint8(i, 128); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+const ads = ${JSON.stringify(ads)}, player = document.querySelector('#movie_player'), video = document.querySelector('video'), overlay = document.querySelector('#overlay');
+window.log = []; let playing = null;
+function next() {
+  playing = ads.shift() ?? null;
+  if (!playing) { player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.play(); window.log.push('video'); return; }
+  player.classList.add('ad-showing');
+  overlay.innerHTML = '<div class="ytp-ad-avatar-lockup-card__headline"></div><button class="ytp-visit-advertiser-link"></button>';
+  overlay.children[0].textContent = playing.title; overlay.children[1].textContent = playing.site;
+  if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = () => { window.log.push('skip pressed'); next(); }; overlay.append(b); }
+  window.log.push('ad ' + playing.title); video.src = silence(30); video.play();
+}
+video.onended = () => playing && next();
+next();
+</script>` }));
+  const page = await context.newPage();
+  await page.goto('https://www.youtube.com/watch?v=SECRETVIDEO');
+  return page;
+}

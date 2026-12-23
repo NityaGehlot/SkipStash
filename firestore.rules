@@ -1,0 +1,37 @@
+rules_version = '2';
+// Paste into the Firebase console: Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) { return request.auth != null && request.auth.uid == uid; }
+    function shortText(d, field) { return !(field in d) || (d[field] is string && d[field].size() <= 200); }
+    function webLink(d, field, pattern) {
+      return !(field in d) || (d[field] is string && d[field].size() <= 2000 && d[field].matches(pattern));
+    }
+
+    // Interests.
+    match /users/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['topics', 'keywords', 'blocked'])
+        && request.resource.data.topics is list && request.resource.data.topics.size() <= 50
+        && request.resource.data.keywords is list && request.resource.data.keywords.size() <= 200
+        && request.resource.data.blocked is list && request.resource.data.blocked.size() <= 200;
+
+      // Saved ads.
+      match /ads/{adId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['id', 'advertiser', 'title', 'image', 'link', 'firstSeen', 'lastSeen', 'timesSeen', 'favorite'])
+          && request.resource.data.id == adId
+          && shortText(request.resource.data, 'advertiser')
+          && shortText(request.resource.data, 'title')
+          && webLink(request.resource.data, 'image', 'https://.*')
+          && webLink(request.resource.data, 'link', 'https?://.*')
+          && request.resource.data.firstSeen is number
+          && request.resource.data.lastSeen is number
+          && request.resource.data.timesSeen is int
+          && request.resource.data.favorite is bool;
+      }
+    }
+  }
+}

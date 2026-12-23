@@ -1,0 +1,17 @@
+# Privacy
+
+**Signed out**, SkipStash stores only whether skipping is on. It doesn't read ad details.
+
+**Signed in**, it stores in the Firebase project it was built with:
+
+- your email address and login, handled by Firebase Authentication
+- your interests, keywords and the advertisers you leave out
+- each skipped ad's advertiser, title, picture address, link, when it was first and last seen, and how often
+
+Ads waiting to be saved, and a copy of your interests, are also kept on your computer.
+
+SkipStash does **not** record which videos you watch. Matching ads to interests happens on your computer.
+Only you can read your stash through SkipStash; whoever owns the Firebase project can also see its data in the
+Firebase console. Pictures in My Ads load from wherever the advertiser or YouTube hosts them.
+
+You can delete single ads or all of them in My Ads, and your whole account at the bottom of Interests.

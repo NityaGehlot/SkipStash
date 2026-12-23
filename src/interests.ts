@@ -1,0 +1,48 @@
+import { TOPICS } from './topics.ts';
+import type { Preferences } from './types.ts';
+import { $, ask, el, run, type Status } from './ui.ts';
+
+const keywords = $<HTMLTextAreaElement>('keywords');
+const blocked = $<HTMLTextAreaElement>('blocked');
+const boxes = TOPICS.map(t => el('input', { type: 'checkbox', value: t.id }));
+$('topics').append(...TOPICS.map((t, i) => el('label', {}, boxes[i], t.label)));
+
+const lines = (text: string) => text.split(/[\n,]/);
+
+async function load() {
+  const { prefs } = await ask<{ prefs: Preferences }>({ type: 'getPrefs' });
+  boxes.forEach(b => (b.checked = prefs.topics.includes(b.value)));
+  keywords.value = prefs.keywords.join('\n');
+  blocked.value = prefs.blocked.join('\n');
+}
+
+$('form').onsubmit = e => {
+  e.preventDefault();
+  void run($('save'), $('saved'), async () => {
+    const prefs = { topics: boxes.filter(b => b.checked).map(b => b.value), keywords: lines(keywords.value), blocked: lines(blocked.value) };
+    await ask({ type: 'setPrefs', prefs });
+    return 'Saved';
+  });
+};
+
+$('closeForm').onsubmit = e => {
+  e.preventDefault();
+  if (!confirm('Delete your account and every stashed ad? This can’t be undone.')) return;
+  void run($('close'), $('closeNote'), async () => {
+    await ask({ type: 'deleteAccount', password: $<HTMLInputElement>('password').value });
+    $('signedIn').hidden = true;
+    $('gone').hidden = false;
+  });
+};
+
+void (async () => {
+  const { email } = await ask<Status>({ type: 'status' });
+  $('signedOut').hidden = email !== null;
+  if (email === null) return;
+  $('signedIn').hidden = false;
+  // The form appears only once loaded, so early edits or a failed load can't overwrite saved interests.
+  await run(null, $('loading'), async () => {
+    await load();
+    $('form').hidden = false;
+  });
+})();

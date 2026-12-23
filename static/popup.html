@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>SkipStash</title>
+  <link rel="icon" href="icon48.png">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body class="popup">
+  <header>
+    <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
+    <button id="enabled" role="switch" aria-checked="true" aria-label="Skip ads"></button>
+  </header>
+  <p id="state" class="hint"></p>
+
+  <section id="signedOut" hidden>
+    <form id="form">
+      <strong>Keep the ads worth seeing</strong>
+      <p class="hint">With an account, skipped ads are stashed for later.</p>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" minlength="6" required>
+      <div class="row">
+        <button id="signIn" class="primary">Sign in</button>
+        <button id="signUp" type="button">Create account</button>
+      </div>
+    </form>
+    <button id="forgot" class="plain">Forgot password</button>
+  </section>
+
+  <section id="signedIn" hidden>
+    <div class="row" style="margin-top:0">
+      <a class="button primary" href="ads.html" target="_blank">My Ads</a>
+      <a class="button" href="interests.html" target="_blank">Interests</a>
+    </div>
+    <p class="note">Signed in as <span id="who" class="email"></span></p>
+    <button id="signOut" class="plain">Sign out</button>
+  </section>
+
+  <section id="unconfigured" hidden>Skipping works. To stash ads, accounts need to be turned on first: see “Turn on accounts” in the README.</section>
+  <p id="note" class="note" role="status"></p>
+  <script src="popup.js"></script>
+</body>
+</html>

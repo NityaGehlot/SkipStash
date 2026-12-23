@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>My Ads · SkipStash</title>
+  <link rel="icon" href="icon48.png">
+  <link rel="stylesheet" href="ui.css">
+</head>
+<body>
+  <main class="page">
+    <header>
+      <h1 class="brand"><img src="icon128.png" alt="">My Ads</h1>
+      <nav><a class="button" href="interests.html">Interests</a><button id="deleteAll" class="danger" hidden>Delete all</button></nav>
+    </header>
+    <div id="stash" hidden>
+      <div class="tabs" role="tablist" aria-label="Ads">
+        <button role="tab" data-tab="forYou" aria-selected="true">For you</button>
+        <button role="tab" data-tab="rest" aria-selected="false">Everything else</button>
+        <button role="tab" data-tab="favorites" aria-selected="false">Favorites</button>
+      </div>
+      <div class="filters">
+        <div><label for="search">Search</label><input id="search" type="search"></div>
+        <div><label for="topic">Topic</label><select id="topic"><option value="">All topics</option></select></div>
+      </div>
+      <div id="list"></div>
+    </div>
+    <p id="empty" class="empty">Opening your stash…</p>
+    <p id="note" class="note" role="status"></p>
+  </main>
+  <script src="ads.js"></script>
+</body>
+</html>

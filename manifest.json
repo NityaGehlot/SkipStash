@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "SkipStash",
+  "version": "0.1.0",
+  "description": "Skips YouTube ads and stashes the ones worth seeing later.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://firestore.googleapis.com/*",
+    "https://identitytoolkit.googleapis.com/*",
+    "https://securetoken.googleapis.com/*"
+  ],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "content_scripts": [{ "matches": ["https://www.youtube.com/*"], "js": ["content.js"], "run_at": "document_start" }],
+  "action": { "default_popup": "popup.html", "default_title": "SkipStash" },
+  "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }
+}

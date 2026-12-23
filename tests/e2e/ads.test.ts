@@ -1,0 +1,86 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Page } from 'playwright';
+import { ask, openBrowser, signUp } from './browser.ts';
+
+let b: Awaited<ReturnType<typeof openBrowser>>;
+let page: Page;
+before(async () => { b = await openBrowser(); });
+after(() => b.context.close());
+
+const cards = () => page.locator('.ad h2').allTextContents();
+const tab = (name: string) => page.getByRole('tab', { name }).click();
+
+test('signed out, it says what to do', async () => {
+  const p = await b.open('ads.html');
+  await p.getByText('Sign in to see your stash').waitFor();
+  await p.close();
+});
+test('an empty stash explains itself', async () => {
+  await signUp(b.open);
+  page = await b.open('ads.html');
+  await page.getByText('Nothing here yet').waitFor();
+});
+test('ads are sorted under the right tab, newest first', async () => {
+  // Seeded through the waiting list, exactly as ads seen offline would be.
+  const uid = (await ask(page, { type: 'status' })).uid;
+  await b.worker.evaluate(async uid => {
+    await (globalThis as any).chrome.storage.local.set({ queue: [
+      { title: 'Acme Running Shoes', link: 'https://acme.example/' },
+      { title: 'Yoga Mats' },
+      { title: '<img src=x onerror="window.hacked=1">', advertiser: 'Odd Co' },
+    ].map((ad, n) => ({ key: 'k' + n, uid, ad: { seenAt: 1_700_000_000_000 + n, ...ad } })) });
+  }, uid);
+  await ask(page, { type: 'setPrefs', prefs: { topics: ['fitness'], keywords: [], blocked: [] } });
+  await ask(page, { type: 'sendWaiting' });
+  await page.reload();
+  await page.locator('.ad').first().waitFor();
+  assert.deepEqual(await cards(), ['Yoga Mats', 'Acme Running Shoes']);
+  await tab('Everything else');
+  assert.deepEqual(await cards(), ['<img src=x onerror="window.hacked=1">']);
+  assert.equal(await page.evaluate(() => (window as any).hacked), undefined);
+  assert.equal(await page.locator('.ad .noimage').count(), 1);
+});
+test('changing interests re-sorts ads already saved', async () => {
+  await ask(page, { type: 'setPrefs', prefs: { topics: [], keywords: ['odd co'], blocked: [] } });
+  await page.reload();
+  await page.locator('.ad').first().waitFor();
+  assert.deepEqual(await cards(), ['<img src=x onerror="window.hacked=1">']);
+});
+test('search and topic filter narrow the list', async () => {
+  await tab('Everything else');
+  await page.getByLabel('Search').fill('ACME');
+  assert.deepEqual(await cards(), ['Acme Running Shoes']);
+  await page.getByLabel('Search').fill('');
+  await page.getByLabel('Topic').selectOption('cars');
+  assert.deepEqual(await cards(), []);
+  await page.getByText('No ads match').waitFor();
+  await page.getByLabel('Topic').selectOption('');
+});
+test('Visit opens the saved link safely', async () => {
+  const visit = page.locator('.ad', { hasText: 'Acme' }).getByRole('link', { name: 'Visit' });
+  assert.equal(await visit.getAttribute('href'), 'https://acme.example/');
+  assert.equal(await visit.getAttribute('target'), '_blank');
+  assert.match((await visit.getAttribute('rel'))!, /noopener/);
+  assert.equal(await page.locator('.ad', { hasText: 'Yoga' }).getByRole('link', { name: 'Visit' }).count(), 0);
+});
+test('favorite and delete are remembered', async () => {
+  await page.locator('.ad', { hasText: 'Acme' }).getByRole('button', { name: 'Favorite' }).click();
+  await page.locator('.ad', { hasText: 'Acme' }).locator('[aria-pressed=true]').waitFor();
+  await page.locator('.ad', { hasText: 'Yoga' }).getByRole('button', { name: 'Delete' }).click();
+  await page.locator('.ad', { hasText: 'Yoga' }).waitFor({ state: 'detached' });
+  await page.reload();
+  await page.locator('.ad').first().waitFor();
+  await tab('Favorites');
+  assert.deepEqual(await cards(), ['Acme Running Shoes']);
+  assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
+});
+test('Delete all asks first', async () => {
+  page.once('dialog', d => d.dismiss());
+  await page.getByRole('button', { name: 'Delete all' }).click();
+  assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Delete all' }).click();
+  await page.getByText('Nothing here yet').waitFor();
+  assert.equal((await ask(page, { type: 'listAds' })).ads.length, 0);
+});

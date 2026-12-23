@@ -9,7 +9,7 @@
     "watch": "node scripts/build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
-    "test:all": "npm run build -- --emulator && npx -y firebase-tools@16.0.1 emulators:exec --only auth,firestore --project demo-skipstash \"node --import tsx --test --test-concurrency=1 tests/*.test.ts tests/emulator/*.test.ts tests/e2e/*.test.ts\""
+    "test:all": "npm run build -- --emulator && npx -y firebase-tools@14 emulators:exec --only auth,firestore --project demo-skipstash \"node --import tsx --test --test-concurrency=1 tests/*.test.ts tests/emulator/*.test.ts tests/e2e/*.test.ts\""
   },
   "dependencies": {
     "firebase": "^12.19.0"
