@@ -8,17 +8,17 @@
   <link rel="icon" href="icon48.png">
   <link rel="stylesheet" href="ui.css">
 </head>
-<body>
-  <main class="page slim">
-    <header><span class="brand"><img src="icon128.png" alt="">SkipStash</span></header>
+<body class="join">
+  <main>
+    <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
 
-    <section id="missing" class="panel" hidden>
+    <section id="missing" hidden>
       <h1>Get SkipStash first</h1>
       <p class="hint">This page works together with the SkipStash browser extension. Install it, then reload this page.</p>
       <a class="button primary wide" href="https://github.com/NityaGehlot/SkipStash#install-it">Get SkipStash</a>
     </section>
 
-    <section id="account" class="panel" hidden>
+    <section id="account" hidden>
       <p id="step" class="step">Step 1 of 2</p>
       <h1 id="title"></h1>
       <p id="intro" class="hint"></p>
@@ -35,34 +35,37 @@
             <input id="password" name="password" type="password" minlength="6" required>
             <button id="show" type="button">Show</button>
           </div>
+          <button id="forgot" class="plain" type="button">Forgot password</button>
           <button id="suggest" class="plain" type="button">Suggest a strong password</button>
           <p id="rule" class="hint">At least 6 characters.</p>
         </div>
         <div class="field"><button id="submit" class="primary wide"></button></div>
       </form>
-      <button id="forgot" class="plain" type="button">Forgot password</button>
-      <p class="hint"><span id="otherText"></span> <a id="other"></a></p>
+      <p class="hint" style="margin-top:18px"><span id="otherText"></span> <a id="other"></a></p>
     </section>
 
-    <section id="done" class="panel" hidden>
+    <section id="done" hidden>
       <h1 id="doneTitle">You’re in</h1>
       <p id="doneText" class="hint"></p>
       <button id="continue" class="primary wide"></button>
+      <button id="signOut" class="wide" style="margin-top:10px" hidden>Sign out</button>
     </section>
 
-    <section id="delete" class="panel" hidden>
+    <section id="delete" hidden>
       <h1>Delete your account</h1>
-      <p class="hint">Removes your account, interests and every stashed ad for good. Confirm with the Google account you signed up with.</p>
+      <p class="hint">Removes your account, interests and every saved ad for good. Confirm with the Google account you signed up with.</p>
       <button id="confirmDelete" class="danger wide">Confirm with Google and delete</button>
     </section>
 
-    <section id="gone" class="panel" hidden>
+    <section id="gone" hidden>
       <h1>Your account is deleted</h1>
       <p class="hint">SkipStash still skips ads. You can close this tab.</p>
     </section>
 
     <p id="note" class="note" role="status"></p>
+    <span class="last"></span>
   </main>
+  <aside class="wall" aria-hidden="true"><div id="wall"></div></aside>
   <script src="signup.js"></script>
 </body>
 </html>

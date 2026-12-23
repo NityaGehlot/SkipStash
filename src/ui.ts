@@ -25,6 +25,38 @@ export async function ask<T = object>(msg: object): Promise<T> {
 
 export type Status = { configured: boolean; email: string | null; uid: string | null; hasPassword: boolean };
 
+const ICONS: Record<string, string> = {
+  refresh: 'M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
+  star: 'm12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  remove: 'M7 7l10 10M17 7 7 17',
+  next: 'm9 5 7 7-7 7',
+  stash: 'M4 13v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4M9 4v8l6-4Z',
+  heart: 'M12 20S4 15 4 9.500A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.500C20 15 12 20 12 20Z',
+};
+export function icon(name: string, svg: Element = document.createElementNS('http://www.w3.org/2000/svg', 'svg')): Element {
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('class', 'icon');
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.replaceChildren(path);
+  return svg;
+}
+document.querySelectorAll<SVGElement>('svg[data-icon]').forEach(svg => icon(svg.dataset.icon!, svg));
+
+/** The round account button at the top of each page: who is signed in, and signing out. */
+export function accountMenu(email: string, note: HTMLElement) {
+  const menu = $<HTMLDetailsElement>('menu');
+  menu.querySelector('summary')!.textContent = email[0].toUpperCase();
+  $('who').textContent = email;
+  menu.hidden = false;
+  $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ type: 'signOut' }); }); // the page reloads itself
+  document.addEventListener('click', e => { if (!menu.contains(e.target as Node)) menu.open = false; });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
+}
+
 /** Points links marked data-site at the sign-up page. */
 export function linkToSite() {
   for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-site]')) a.href = SITE + a.dataset.site;
@@ -55,7 +87,10 @@ export async function run(button: HTMLElement | null, out: HTMLElement, action: 
 /** The "Save skipped ads" switch. The popup and Interests page each have one, and they follow each other. */
 export async function savingSwitch(button: HTMLElement, note: HTMLElement) {
   const isOn = () => button.getAttribute('aria-checked') === 'true';
-  const show = (on: boolean) => button.setAttribute('aria-checked', String(on));
+  const show = (on: boolean) => {
+    button.setAttribute('aria-checked', String(on));
+    $('savingHint').textContent = on ? 'Skipped ads are saved to My Ads.' : 'Ads are still skipped, but not saved.';
+  };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.saving) show(changes.saving.newValue !== false);
   });

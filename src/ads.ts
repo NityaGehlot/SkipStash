@@ -1,97 +1,177 @@
 import { linkHost, matchAd } from './match.ts';
+import { poster } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, ask, el, linkToSite, openAccount, run } from './ui.ts';
+import { $, accountMenu, ask, el, icon, linkToSite, openAccount, run } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
 
 let entries: Entry[] = [];
 let tab: Tab = 'forYou';
+let topic = '';
 const search = $<HTMLInputElement>('search');
-const topic = $<HTMLSelectElement>('topic');
+const note = $('note');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
-topic.append(...TOPICS.map(t => el('option', { value: t.id, textContent: t.label })));
 
 const EMPTY: Record<Tab, string> = {
-  forYou: 'No matches yet. Pick more interests, or look under Everything else.',
-  rest: 'Every stashed ad matches your interests.',
-  favorites: 'No favorites yet. Press Favorite on an ad to keep it here.',
+  forYou: 'No matches yet. Add more interests, or look under Everything else.',
+  rest: 'Every saved ad matches your interests.',
+  favorites: 'No favorites yet. Press the star on an ad to keep it here.',
 };
 
-function picture(ad: SavedAd): HTMLElement {
-  const name = ad.advertiser ?? ad.title ?? linkHost(ad.link);
-  const placeholder = () => el('div', { className: 'noimage', textContent: [...name][0]?.toUpperCase() ?? '?' });
-  if (!ad.image) return placeholder();
-  const img = el('img', { src: ad.image, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' });
-  img.onerror = () => img.replaceWith(placeholder());
-  return img;
+/** Runs an action, then clears its message after a few seconds. */
+let clearing: ReturnType<typeof setTimeout>;
+async function act(button: HTMLElement | null, action: () => Promise<string | void>) {
+  clearTimeout(clearing);
+  await run(button, note, action);
+  clearing = setTimeout(() => (note.textContent = ''), 6000);
 }
 
-function card({ ad, topics }: Entry): HTMLElement {
+function lastSeen(time: number): string {
+  const day = (t: number) => new Date(t).setHours(0, 0, 0, 0);
+  const days = Math.round((day(Date.now()) - day(time)) / 86_400_000);
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return days < 7 ? `${days} days ago` : `on ${new Date(time).toLocaleDateString()}`;
+}
+
+function iconButton(name: string, label: string, className: string) {
+  const button = el('button', { className: `round ${className}`, title: label, ariaLabel: label });
+  button.append(icon(name));
+  return button;
+}
+
+async function remove(entry: Entry, tile: HTMLElement) {
+  const { ad } = entry;
+  await act(null, async () => {
+    await ask({ type: 'deleteAd', id: ad.id });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+      await tile.animate({ opacity: 0, transform: 'scale(.9)' }, { duration: 160, easing: 'ease-in' }).finished;
+    entries = entries.filter(e => e !== entry);
+    show();
+    return 'Deleted';
+  });
+  if (entries.includes(entry)) return; // it failed, and the message says why
+  const undo = el('button', { textContent: 'Undo' });
+  undo.onclick = () => act(undo, async () => {
+    await ask({ type: 'restoreAd', ad });
+    entries = [...entries, entry].sort((a, b) => b.ad.lastSeen - a.ad.lastSeen);
+    show();
+  });
+  note.append(undo);
+}
+
+function card(entry: Entry): HTMLElement {
+  const { ad } = entry;
   const host = linkHost(ad.link);
   const title = ad.title ?? ad.advertiser ?? host;
-  const from = [ad.advertiser, host].filter(t => t && t !== title).join(' · ');
-  const facts = [
-    TOPICS.filter(t => topics.includes(t.id)).map(t => t.label).join(', '),
-    ad.timesSeen === 1 ? 'Seen once' : `Seen ${ad.timesSeen} times`,
-    `Last seen ${new Date(ad.lastSeen).toLocaleDateString()}`,
-  ].filter(Boolean).join(' · ');
+  const from = ad.advertiser && ad.advertiser !== title ? ad.advertiser : host;
 
-  const favorite = el('button', { textContent: 'Favorite' });
+  const favorite = iconButton('star', 'Favorite', 'star');
   favorite.setAttribute('aria-pressed', String(ad.favorite));
-  favorite.onclick = () => run(favorite, $('note'), async () => {
+  favorite.onclick = () => act(favorite, async () => {
     await ask({ type: 'setFavorite', id: ad.id, favorite: !ad.favorite });
     ad.favorite = !ad.favorite;
     show();
   });
-  const remove = el('button', { textContent: 'Delete' });
-  remove.onclick = () => run(remove, $('note'), async () => {
-    await ask({ type: 'deleteAd', id: ad.id });
-    entries = entries.filter(e => e.ad !== ad);
-    show();
-  });
-  const visit = ad.link ? [el('a', { className: 'button primary', href: ad.link, target: '_blank', rel: 'noopener noreferrer', textContent: 'Visit' })] : [];
+  const bin = iconButton('trash', 'Delete', 'remove');
+  const picture = poster(title, from || title, ad.image);
+  favorite.style.setProperty('--fg', picture.style.getPropertyValue('--fg'));
 
-  return el('article', { className: 'ad' },
-    picture(ad),
-    el('div', {}, el('h2', { textContent: title }), ...(from ? [el('p', { textContent: from })] : []), el('p', { textContent: facts })),
-    el('div', { className: 'actions' }, ...visit, favorite, remove));
+  const seen = `Seen ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
+  const about = el('div', {});
+  if (ad.link) about.append(el('p', { className: 'from' }, el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', textContent: `Visit ${host}` })));
+  else if (from) about.append(el('p', { className: 'from', textContent: from }));
+  about.append(el('p', { className: 'hint', textContent: seen }));
+
+  const tile = el('article', { className: 'ad' }, picture, favorite, el('div', { className: 'about' }, about, bin));
+  bin.onclick = () => remove(entry, tile);
+  return tile;
+}
+
+const inTab = (t: Tab) => entries.filter(e => (t === 'favorites' ? e.ad.favorite : e.forYou === (t === 'forYou')));
+
+function showTabs() {
+  for (const t of tabs) {
+    const on = t.dataset.tab === tab;
+    t.setAttribute('aria-selected', String(on));
+    t.querySelector('span')!.textContent = String(inTab(t.dataset.tab as Tab).length);
+    if (on) {
+      t.parentElement!.style.setProperty('--x', `${t.offsetLeft}px`);
+      t.parentElement!.style.setProperty('--w', `${t.offsetWidth}px`);
+    }
+  }
+}
+
+/** One chip for each topic that has ads in this tab. */
+function showTopics(here: Entry[]) {
+  const present = TOPICS.filter(t => here.some(e => e.topics.includes(t.id)));
+  if (!present.some(t => t.id === topic)) topic = '';
+  $('topics').replaceChildren(...present.map(t => {
+    const chip = el('button', { textContent: t.label });
+    chip.setAttribute('aria-pressed', String(t.id === topic));
+    chip.onclick = () => { topic = topic === t.id ? '' : t.id; show(); };
+    return chip;
+  }));
 }
 
 function show() {
-  tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === tab)));
   $('stash').hidden = $('deleteAll').hidden = entries.length === 0;
-  const inTab = entries.filter(e => (tab === 'favorites' ? e.ad.favorite : e.forYou === (tab === 'forYou')));
+  const here = inTab(tab);
+  showTabs();
+  showTopics(here);
   const words = search.value.trim().toLowerCase();
-  const found = inTab.filter(e =>
-    (!topic.value || e.topics.includes(topic.value)) &&
+  const found = here.filter(e =>
+    (!topic || e.topics.includes(topic)) &&
     [e.ad.title, e.ad.advertiser, e.ad.link].join(' ').toLowerCase().includes(words));
   $('list').replaceChildren(...found.map(card));
   $('empty').hidden = found.length > 0;
   $('empty').textContent = !entries.length
     ? 'Nothing here yet. Watch YouTube as usual, and skipped ads will show up here.'
-    : inTab.length ? 'No ads match your search or topic.' : EMPTY[tab];
+    : here.length ? 'No ads match your search.' : EMPTY[tab];
+}
+
+async function load() {
+  await ask({ type: 'sendWaiting' }); // anything seen while offline
+  const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);
+  entries = ads.map(ad => ({ ad, ...matchAd(ad, prefs) }));
+  show();
 }
 
 tabs.forEach(t => (t.onclick = () => { tab = t.dataset.tab as Tab; show(); }));
-search.oninput = topic.onchange = show;
+search.oninput = show;
+document.fonts.ready.then(showTabs);
+window.addEventListener('resize', showTabs);
+
+$('refresh').onclick = async () => {
+  $('refresh').classList.add('busy');
+  await act($('refresh'), async () => {
+    const before = new Set(entries.map(e => e.ad.id));
+    await load();
+    const added = entries.filter(e => !before.has(e.ad.id)).length;
+    return added ? `${added} new ${added === 1 ? 'ad' : 'ads'}` : 'You’re up to date';
+  });
+  $('refresh').classList.remove('busy');
+};
 $('deleteAll').onclick = () => {
-  if (!confirm('Delete every stashed ad? This can’t be undone.')) return;
-  void run($('deleteAll'), $('note'), async () => { await ask({ type: 'deleteAll' }); entries = []; show(); });
+  if (!confirm('Delete every saved ad? This can’t be undone.')) return;
+  $<HTMLDetailsElement>('menu').open = false;
+  void act($('deleteAll'), async () => { await ask({ type: 'deleteAll' }); entries = []; show(); });
 };
 
 linkToSite();
-void run(null, $('note'), async () => {
+void run(null, note, async () => {
   try {
-    if ((await openAccount()).email === null) {
+    const { email } = await openAccount();
+    if (email === null) {
       $('empty').hidden = true;
       $('signedOut').hidden = false;
       return;
     }
-    const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);
-    entries = ads.map(ad => ({ ad, ...matchAd(ad, prefs) }));
-    show();
+    accountMenu(email, note);
+    $('heading').hidden = $('refresh').hidden = $('toInterests').hidden = false;
+    await load();
   } catch (e) {
     $('empty').hidden = true;
     throw e;

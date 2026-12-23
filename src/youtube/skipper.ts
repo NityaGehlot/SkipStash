@@ -1,8 +1,10 @@
 import type { CapturedAd } from '../types.ts';
 import { readAd } from './readAd.ts';
-import { AD_PLAYING_CLASSES, SKIP_BUTTON, VIDEO } from './selectors.ts';
+import { AD_PLAYING_CLASSES, SKIP_BUTTON, SKIP_WORDS, VIDEO } from './selectors.ts';
 
 const CHECK_EVERY = 250;
+/** YouTube sometimes ignores a press, such as on an ad's closing card, so press again this often. */
+const PRESS_EVERY = 500;
 /** How long to wait for an ad's details to appear before skipping without them. */
 const DETAILS_WAIT = 1000;
 /** Anything longer is only jumped after its Skip button failed, in case it is really the video. */
@@ -21,7 +23,7 @@ type Options = {
   now: () => number;
 };
 type Media = { src: string; duration: number };
-type Current = { media: Media; since: number; first: boolean; lastRead: string; read: boolean; clicked: boolean };
+type Current = { media: Media; since: number; first: boolean; lastRead: string; read: boolean; clicked: boolean; pressedAt: number };
 
 /** Same thing playing? A length that has not loaded yet matches any. */
 const same = (a: Media | undefined, b: Media) =>
@@ -31,6 +33,11 @@ function pressable(button: HTMLElement): boolean {
   if ((button as HTMLButtonElement).disabled) return false;
   if (typeof button.checkVisibility === 'function') return button.checkVisibility();
   return button.ownerDocument.defaultView!.getComputedStyle(button).display !== 'none';
+}
+
+function findSkip(player: HTMLElement): HTMLElement | undefined {
+  const known = [...player.querySelectorAll<HTMLElement>(SKIP_BUTTON)].find(pressable);
+  return known ?? [...player.querySelectorAll<HTMLElement>('button')].find(b => SKIP_WORDS.test(b.textContent?.trim() ?? '') && pressable(b));
 }
 
 export function createSkipper({ player, enabled, collect, onAd, now }: Options) {
@@ -104,20 +111,24 @@ export function createSkipper({ player, enabled, collect, onAd, now }: Options) 
 
     if (same(theVideo, media)) return; // the ad has not loaded yet, or has already ended
     if (!current || !same(current.media, media)) {
-      current = { media, since: now(), first: current === null, lastRead: '', read: false, clicked: false };
+      current = { media, since: now(), first: current === null, lastRead: '', read: false, clicked: false, pressedAt: -Infinity };
       detailsDone(current);
       return; // look twice before acting, in case the player is just switching back to the video
     }
     current.media = media;
     if (!detailsDone(current)) return;
-    if (!current.first && now() - current.since < NEXT_WAIT) return;
 
-    const button = player.querySelector<HTMLElement>(SKIP_BUTTON);
-    if (button && !current.clicked && pressable(button)) {
+    const button = findSkip(player);
+    if (button && now() - current.pressedAt >= PRESS_EVERY) {
+      const firstPress = !current.clicked;
       current.clicked = true;
+      current.pressedAt = now();
       button.click();
-      return;
+      if (firstPress) return; // give it a moment to work before jumping
     }
+    // The press may have ended the ad, and the video must never be jumped.
+    if (!adPlaying() || !same(current.media, { src: video.currentSrc, duration: video.duration })) return;
+    if (!current.first && now() - current.since < NEXT_WAIT) return;
     const { duration } = video;
     if (!Number.isFinite(duration) || duration <= 0) return;
     if (!current.clicked && duration > LONGEST_UNSKIPPABLE) return;

@@ -7,14 +7,18 @@ import type { Preferences, SavedAd } from '../src/types.ts';
 const ad = (over: Partial<SavedAd>): SavedAd => ({ id: '1', firstSeen: 1, lastSeen: 1, timesSeen: 1, favorite: false, ...over });
 const prefs = (over: Partial<Preferences> = {}): Preferences => ({ topics: [], keywords: [], blocked: [], saving: true, ...over });
 
-test('has the fifteen topics', () => {
-  assert.deepEqual(TOPICS.map(t => t.label), ['Tech', 'Gaming', 'Fitness', 'Food', 'Travel', 'Fashion', 'Beauty', 'Finance',
+test('has the sixteen topics', () => {
+  assert.deepEqual(TOPICS.map(t => t.label), ['Tech', 'Gaming', 'Fitness', 'Sports', 'Food', 'Travel', 'Fashion', 'Beauty', 'Finance',
     'Education', 'Home', 'Cars', 'Entertainment', 'Health', 'Pets', 'Business']);
 });
 test('a chosen topic puts the ad under For you', () => {
   const m = matchAd(ad({ title: 'Acme Running Shoes' }), prefs({ topics: ['fitness'] }));
   assert.equal(m.forYou, true);
   assert.ok(m.topics.includes('fitness'));
+});
+test('sports ads count as Sports', () => {
+  for (const title of ['NFL Sunday tickets', 'New football boots', 'Watch the playoffs live'])
+    assert.ok(matchAd(ad({ title }), prefs({ topics: ['sports'] })).forYou, title);
 });
 test('topics are still labeled when not chosen', () => {
   const m = matchAd(ad({ title: 'Acme Running Shoes' }), prefs());

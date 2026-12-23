@@ -21,6 +21,7 @@ writeFileSync(`${dist}/manifest.json`, JSON.stringify(manifest, null, 2));
 
 cpSync('web/index.html', `${site}/index.html`);
 for (const file of ['ui.css', 'icon48.png', 'icon128.png']) cpSync(`static/${file}`, `${site}/${file}`);
+cpSync('static/fonts', `${site}/fonts`, { recursive: true });
 
 const common = { bundle: true, target: 'chrome111', define: { __EMULATOR__: String(emulator) }, legalComments: 'none', logLevel: 'info' };
 const builds = [

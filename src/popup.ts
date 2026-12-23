@@ -5,7 +5,9 @@ const note = $('note');
 
 function showEnabled(on: boolean) {
   toggle.setAttribute('aria-checked', String(on));
-  $('state').textContent = on ? 'Skipping YouTube ads.' : 'Paused. Ads will play.';
+  $('state').textContent = on ? 'Skipping ads' : 'Not skipping';
+  $('stateHint').textContent = on ? 'YouTube ads are skipped for you.' : 'YouTube ads play as normal.';
+  $('hero').classList.toggle('paused', !on);
 }
 toggle.onclick = async () => {
   const on = toggle.getAttribute('aria-checked') !== 'true';

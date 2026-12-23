@@ -36,7 +36,8 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
 3. Watch YouTube as usual. Skipped ads are saved from now on.
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
-**For you**, the rest are under **Everything else**, and you can favorite, search, visit or delete any of them.
+**For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Refresh** brings in ads
+skipped since you opened the page. Your account button, at the top right, has **Sign out**.
 Change what counts as a match under **Interests** at any time.
 
 The **Save skipped ads** switch, in the SkipStash button's menu and under **Interests**, turns saving off and on whenever
@@ -79,8 +80,9 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/topics.ts` | The interests and the words behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
 | `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |
+| `src/poster.ts` | The colored posters that saved ads are shown as |
 | `src/bridge.ts` | Passes messages between the sign-up page and the extension |
-| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML and CSS are in `static`) |
+| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML, CSS and fonts are in `static`) |
 
 Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
 

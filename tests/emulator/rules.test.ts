@@ -23,6 +23,9 @@ test('you can use your own stash and interests', async () => {
   await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice/ads/a1')));
   await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice')));
 });
+test('a deleted ad can be put back', async () => {
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/ads/a1'), ad({ timesSeen: 4, favorite: true })));
+});
 test('nobody else can', async () => {
   for (const db of [as('bob'), env.unauthenticatedContext().firestore()]) {
     await assertFails(getDoc(doc(db, 'users/alice')));

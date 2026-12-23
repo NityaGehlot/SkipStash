@@ -3,57 +3,68 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>Interests · SkipStash</title>
+  <title>Interests, SkipStash</title>
   <link rel="icon" href="icon48.png">
   <link rel="stylesheet" href="ui.css">
 </head>
 <body>
   <main class="page narrow">
     <header>
-      <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
-      <nav><a class="button" href="ads.html">My Ads</a></nav>
+      <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
+      <nav>
+        <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
+        <details id="menu" class="menu" hidden>
+          <summary aria-label="Account menu"></summary>
+          <div><p id="who"></p><button id="signOut">Sign out</button></div>
+        </details>
+      </nav>
     </header>
-    <p id="signedOut" class="panel" hidden><a data-site="">Create an account</a> or <a data-site="?signin">sign in</a> to choose your interests.</p>
+    <div id="signedOut" class="empty" hidden>
+      <h1>Interests</h1>
+      <p>Sign in to choose what you’re into.</p>
+      <a class="button primary" data-site="">Create account</a><a class="button" data-site="?signin">Sign in</a>
+    </div>
     <div id="signedIn" hidden>
       <p id="loading" class="note" role="status"></p>
-      <p id="step" class="step" hidden>Step 2 of 2</p>
-      <section class="panel">
-      <div class="setting">
-        <div><strong>Save skipped ads</strong><p class="hint">Turn this off or on whenever you like, here or from the SkipStash button. When it’s off, ads are still skipped, and ads you’ve already saved stay in My Ads.</p></div>
-        <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
-      </div>
-      <p id="savingNote" class="note" role="status"></p>
-      </section>
-      <form id="form" class="panel" hidden>
+      <form id="form" hidden>
+        <p id="step" class="step" hidden>Step 2 of 2</p>
         <h1 id="title">Your interests</h1>
-        <p class="hint">Matching ads go under “For you”. Everything else is kept too, in its own tab.</p>
-        <fieldset id="topics" aria-label="Topics"></fieldset>
-        <div class="field">
+        <p class="hint">Ads that match go under For you. The rest are kept in Everything else.</p>
+        <div class="group"><fieldset id="topics" class="chips" aria-label="Topics"></fieldset></div>
+        <div class="group">
           <label for="keywords">Your own keywords</label>
-          <p class="hint">One per line, such as a hobby or a brand you like.</p>
-          <textarea id="keywords"></textarea>
+          <p class="hint">A hobby, a brand, anything. Press Enter after each one.</p>
+          <div class="tags"><input id="keywords" autocomplete="off" placeholder="Add a keyword"></div>
         </div>
-        <div class="field">
+        <div class="group">
           <label for="blocked">Advertisers to leave out</label>
-          <p class="hint">One per line. Their ads are still skipped, but never stashed.</p>
-          <textarea id="blocked"></textarea>
+          <p class="hint">Their ads are still skipped, but never saved.</p>
+          <div class="tags"><input id="blocked" autocomplete="off" placeholder="Add an advertiser"></div>
         </div>
-        <div class="field"><button id="save" class="primary">Save interests</button> <a id="later" class="button" href="ads.html" hidden>Skip for now</a></div>
-        <p id="saved" class="note" role="status"></p>
+        <div class="group setting">
+          <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
+          <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
+        </div>
+        <p id="savingNote" class="note" role="status"></p>
+        <div class="finish">
+          <button id="save" class="primary">Save interests</button>
+          <a id="later" class="button" href="ads.html" hidden>Skip for now</a>
+          <p id="saved" class="note" role="status"></p>
+        </div>
       </form>
-      <form id="closeForm" class="panel">
-        <h2>Delete your account</h2>
-        <p class="hint">Removes your account, interests and every stashed ad for good.</p>
-        <div id="withGoogle" hidden><a class="button danger" data-site="?delete" target="_blank">Delete account</a></div>
-        <div id="withPassword">
-        <label for="password">Password</label>
-        <input id="password" type="password" autocomplete="current-password" required>
-        <div class="field"><button id="close" class="danger">Delete account</button></div>
-        </div>
+      <details id="closing" class="closing">
+        <summary>Delete your account</summary>
+        <p>This removes your account, interests and every saved ad for good.</p>
+        <a id="withGoogle" class="button danger" data-site="?delete" target="_blank" hidden>Delete account</a>
+        <form id="withPassword">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+          <button id="close" class="danger">Delete account</button>
+        </form>
         <p id="closeNote" class="note" role="status"></p>
-      </form>
+      </details>
     </div>
-    <p id="gone" class="panel" hidden>Your account is deleted. SkipStash still skips ads.</p>
+    <div id="gone" class="empty" hidden><h1>Your account is deleted</h1><p>SkipStash still skips ads.</p></div>
   </main>
   <script src="interests.js"></script>
 </body>

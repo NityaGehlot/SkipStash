@@ -4,7 +4,7 @@ import { isBlocked } from './match.ts';
 import { createQueue } from './queue.ts';
 import { SITE } from './site.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
-import type { CapturedAd, Preferences } from './types.ts';
+import type { CapturedAd, Preferences, SavedAd } from './types.ts';
 
 const cloud = connectCloud();
 const queue = createQueue(chrome.storage.local);
@@ -85,7 +85,8 @@ async function answer(msg: any): Promise<object> {
   // A tab opened under another account must not change this one.
   if (msg.uid !== undefined && msg.uid !== uid) throw { code: 'account-changed' };
   switch (msg.type) {
-    case 'signOut': await cloud.signOut(); return {};
+    case 'signOut': await cloud.signOut(); await setSignedIn(false); return {};
+    case 'restoreAd': await cloud.restoreAd(uid, msg.ad as SavedAd); return {};
     case 'listAds': return { ads: await cloud.listAds(uid) };
     case 'setFavorite': await cloud.setFavorite(uid, String(msg.id), msg.favorite === true); return {};
     case 'deleteAd': await cloud.deleteAd(uid, String(msg.id)); return {};
@@ -115,7 +116,7 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
 });
 
 /** The sign-up page gets only what it needs: it can never read or change a stash. */
-const SITE_MAY = new Set(['signUp', 'signIn', 'signInGoogle', 'resetPassword', 'deleteGoogleAccount']);
+const SITE_MAY = new Set(['signUp', 'signIn', 'signInGoogle', 'signOut', 'resetPassword', 'deleteGoogleAccount']);
 
 async function answerSite(msg: any, tabId: number): Promise<object> {
   if (msg.type === 'hello') return { signedIn: Boolean(await cloud?.user()) };

@@ -55,7 +55,6 @@ run('presses Skip when it is there, and jumps if that did nothing', {}, s => {
   assert.equal(clicks, 1);
   assert.equal(s.media.currentTime, 0);
   s.tick();
-  assert.equal(clicks, 1);
   assert.equal(s.media.currentTime, 15);
 });
 run('gives the sound back after the ad', {}, s => {
@@ -160,4 +159,23 @@ run('an ad whose length loads late is saved once, with its link', {}, s => {
   s.overlay.innerHTML += LINK('Acme'); s.media.duration = 15; s.tick(8);
   assert.equal(s.ads.length, 1);
   assert.equal(s.media.currentTime, 15);
+});
+
+run('keeps pressing Skip on an ad’s closing card until it goes away', {}, s => {
+  s.startAd('ad1', TITLE('Acme')); s.tick(3);
+  assert.equal(s.media.currentTime, 15, 'jumped to the end, where the closing card appears');
+  s.overlay.innerHTML += SKIP;
+  let clicks = 0;
+  s.overlay.querySelector('.ytp-skip-ad-button')!.addEventListener('click', () => { if (++clicks === 4) s.endAd(); });
+  s.tick(12);
+  assert.equal(clicks, 4);
+  assert.equal(s.video.muted, false);
+  assert.equal(s.media.currentTime, 42);
+});
+run('finds a Skip button YouTube has renamed, but not other buttons', {}, s => {
+  s.startAd('ad1', TITLE('Acme') + '<button class="a">Visit site</button><button class="b">Skipper hats</button><button class="new-name"><span>Skip</span></button>');
+  const pressed: string[] = [];
+  s.overlay.querySelectorAll('button').forEach(b => b.addEventListener('click', () => pressed.push(b.className)));
+  s.tick(2);
+  assert.deepEqual(pressed, ['new-name']);
 });

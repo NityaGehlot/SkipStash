@@ -1,5 +1,6 @@
 // The public sign-up page. ?signin shows signing in, ?delete closes a Google account.
 import { suggestPassword } from '../src/password.ts';
+import { poster } from '../src/poster.ts';
 import { $, run } from '../src/ui.ts';
 import { findExtension, tell } from './extension.ts';
 import { askGoogle } from './google.ts';
@@ -35,6 +36,10 @@ $('suggest').onclick = () => {
   reveal(true);
   $('rule').textContent = 'Your browser will offer to save this when you create your account.';
 };
+
+// Made-up ads, to show what a stash looks like.
+$('wall').append(...['Socks that stay up', 'Kayak', 'Learn guitar in 30 days', 'Pasta night, sorted', 'Tiny desk lamp', 'Loaf', 'Trail shoes for muddy people',
+  'Fresh beans every Friday', 'Moss', 'A quieter keyboard', 'Nap', 'Weekend flights from $49'].map(t => poster(t, t)));
 
 const goOn = (to: 'interests' | 'ads') => tell({ type: 'continue', to });
 
@@ -84,7 +89,11 @@ $('confirmDelete').onclick = () =>
 void findExtension().then(found => {
   if (!found) return showOnly('missing');
   if (options.has('delete') && found.signedIn) return showOnly('delete');
-  if (found.signedIn) return finished('ads', 'You’re already signed in to SkipStash.');
+  if (found.signedIn) {
+    $('signOut').hidden = false;
+    $('signOut').onclick = () => run($('signOut'), note, async () => { await tell({ type: 'signOut' }); location.reload(); });
+    return finished('ads', 'You’re already signed in to SkipStash.');
+  }
   showOnly('account');
   email.focus();
 });

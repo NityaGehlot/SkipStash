@@ -39,7 +39,6 @@ test('ads are sorted under the right tab, newest first', async () => {
   await tab('Everything else');
   assert.deepEqual(await cards(), ['<img src=x onerror="window.hacked=1">']);
   assert.equal(await page.evaluate(() => (window as any).hacked), undefined);
-  assert.equal(await page.locator('.ad .noimage').count(), 1);
 });
 test('changing interests re-sorts ads already saved', async () => {
   await ask(page, { type: 'setPrefs', prefs: { topics: [], keywords: ['odd co'], blocked: [] } });
@@ -52,10 +51,15 @@ test('search and topic filter narrow the list', async () => {
   await page.getByLabel('Search').fill('ACME');
   assert.deepEqual(await cards(), ['Acme Running Shoes']);
   await page.getByLabel('Search').fill('');
-  await page.getByLabel('Topic').selectOption('cars');
-  assert.deepEqual(await cards(), []);
+  await page.getByLabel('Search').fill('nothing like this');
   await page.getByText('No ads match').waitFor();
-  await page.getByLabel('Topic').selectOption('');
+  await page.getByLabel('Search').fill('');
+  await page.getByRole('button', { name: 'Fitness' }).click();
+  assert.deepEqual(await cards(), ['Yoga Mats', 'Acme Running Shoes']);
+  await page.getByRole('button', { name: 'Fashion' }).click();
+  assert.deepEqual(await cards(), ['Acme Running Shoes']);
+  await page.getByRole('button', { name: 'Fashion' }).click(); // pressing it again shows everything
+  assert.equal((await cards()).length, 2);
 });
 test('Visit opens the saved link safely', async () => {
   const visit = page.locator('.ad', { hasText: 'Acme' }).getByRole('link', { name: 'Visit' });
@@ -63,6 +67,29 @@ test('Visit opens the saved link safely', async () => {
   assert.equal(await visit.getAttribute('target'), '_blank');
   assert.match((await visit.getAttribute('rel'))!, /noopener/);
   assert.equal(await page.locator('.ad', { hasText: 'Yoga' }).getByRole('link', { name: 'Visit' }).count(), 0);
+});
+test('Refresh brings in new ads and keeps your place', async () => {
+  await tab('Everything else');
+  await page.getByLabel('Search').fill('s');
+  const uid = (await ask(page, { type: 'status' })).uid;
+  await b.worker.evaluate(uid => (globalThis as any).chrome.storage.local.set({ queue: [{ key: 'new', uid, ad: { title: 'Best Socks', seenAt: Date.now() } }] }), uid);
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await page.getByText('1 new ad', { exact: true }).waitFor();
+  assert.deepEqual(await cards(), ['Best Socks', 'Yoga Mats', 'Acme Running Shoes']);
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await page.getByText('You’re up to date').waitFor();
+  await page.getByLabel('Search').fill('');
+  await ask(page, { type: 'deleteAd', id: (await ask(page, { type: 'listAds' })).ads[0].id });
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await page.locator('.ad', { hasText: 'Best Socks' }).waitFor({ state: 'detached' });
+});
+test('a deleted ad can be brought back with Undo', async () => {
+  const before = (await ask(page, { type: 'listAds' })).ads;
+  await page.locator('.ad', { hasText: 'Yoga' }).getByRole('button', { name: 'Delete' }).click();
+  await page.locator('.ad', { hasText: 'Yoga' }).waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.locator('.ad', { hasText: 'Yoga' }).waitFor();
+  assert.deepEqual((await ask(page, { type: 'listAds' })).ads, before);
 });
 test('favorite and delete are remembered', async () => {
   await page.locator('.ad', { hasText: 'Acme' }).getByRole('button', { name: 'Favorite' }).click();
@@ -76,19 +103,21 @@ test('favorite and delete are remembered', async () => {
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
 });
 test('Delete all asks first', async () => {
+  await page.getByLabel('Account menu').click();
   page.once('dialog', d => d.dismiss());
-  await page.getByRole('button', { name: 'Delete all' }).click();
+  await page.getByRole('button', { name: 'Delete all ads' }).click();
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
   page.once('dialog', d => d.accept());
-  await page.getByRole('button', { name: 'Delete all' }).click();
+  await page.getByRole('button', { name: 'Delete all ads' }).click();
   await page.getByText('Nothing here yet').waitFor();
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 0);
 });
 test('a tab left open from one account cannot touch another account', async () => {
   const old = (await ask(page, { type: 'status' })).uid;
-  await ask(page, { type: 'signOut' });
+  await page.getByLabel('Account menu').click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByText('Sign in to see your stash').waitFor(); // the open tab notices by itself
   await signUp(b.open);
-  for (const type of ['deleteAll', 'setPrefs', 'deleteAd', 'setFavorite', 'deleteAccount'])
+  for (const type of ['deleteAll', 'setPrefs', 'deleteAd', 'restoreAd', 'setFavorite', 'deleteAccount'])
     assert.match((await ask(page, { type, uid: old })).error ?? '', /different account/, type);
 });

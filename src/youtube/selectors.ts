@@ -8,6 +8,8 @@ export const VIDEO = 'video';
 /** The player has one of these classes while an ad is playing. */
 export const AD_PLAYING_CLASSES = ['ad-showing', 'ad-interrupting'];
 
+/** Used when none of the names below match: a button that says just this. */
+export const SKIP_WORDS = /^skip( ads?)?$/i;
 export const SKIP_BUTTON = ['.ytp-skip-ad-button', '.ytp-ad-skip-button-modern', '.ytp-ad-skip-button'].join(',');
 
 export const ADVERTISER = ['.ytp-ad-avatar-lockup-card__advertiser-name', '.ytp-ad-advertiser-name'];

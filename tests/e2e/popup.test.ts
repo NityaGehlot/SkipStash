@@ -14,7 +14,9 @@ test('the switch works signed out and is remembered', async () => {
   await sw.click();
   await popup.reload();
   await popup.locator('[role=switch][aria-checked=false]').waitFor();
+  await popup.getByText('YouTube ads play as normal.').waitFor();
   await sw.click();
+  await popup.getByText('YouTube ads are skipped for you.').waitFor();
 });
 test('a new account is walked through interests to My Ads', async () => {
   const { page, email: made } = await signUp(b.open);
@@ -36,15 +38,18 @@ test('interests survive a reload', async () => {
   const page = await b.open('interests.html');
   await page.getByRole('heading', { name: 'Your interests' }).waitFor();
   await page.getByLabel('Tech', { exact: true }).check();
-  await page.getByLabel('Your own keywords').fill('lego\nmechanical keyboard');
+  await page.getByLabel('Your own keywords').fill('lego, mechanical keyboard, LEGO');
+  await page.getByLabel('Your own keywords').press('Enter');
+  await page.getByRole('button', { name: 'Remove mechanical keyboard' }).click();
+  await page.getByLabel('Your own keywords').fill('board games'); // left in the box: Save still keeps it
   await page.getByLabel('Advertisers to leave out').fill('Bolt, Bolt');
   await page.getByRole('button', { name: 'Save interests' }).click();
   await page.getByText('Saved', { exact: true }).waitFor();
   await page.reload();
-  await page.waitForFunction(() => (document.querySelector('#keywords') as HTMLTextAreaElement).value !== '');
+  await page.getByRole('heading', { name: 'Your interests' }).waitFor();
   assert.equal(await page.getByLabel('Tech', { exact: true }).isChecked(), true);
-  assert.equal(await page.getByLabel('Your own keywords').inputValue(), 'lego\nmechanical keyboard');
-  assert.equal(await page.getByLabel('Advertisers to leave out').inputValue(), 'Bolt');
+  assert.deepEqual((await ask(page, { type: 'getPrefs' })).prefs, { topics: ['tech'], keywords: ['lego', 'board games'], blocked: ['Bolt'], saving: true });
+  for (const word of ['lego', 'board games', 'Bolt']) await page.getByRole('button', { name: `Remove ${word}` }).waitFor();
 });
 test('saving can be switched off and on, stays in step everywhere, and survives saving interests', async () => {
   const popup = await b.open('popup.html');
@@ -52,7 +57,12 @@ test('saving can be switched off and on, stays in step everywhere, and survives 
   const inPopup = popup.getByRole('switch', { name: 'Save skipped ads' });
   const inPage = page.locator('[role=switch][aria-label="Save skipped ads"]');
   await page.getByRole('heading', { name: 'Your interests' }).waitFor();
+  const on = 'Skipped ads are saved to My Ads.', off = 'Ads are still skipped, but not saved.';
+  await popup.getByText(on).waitFor();
   await inPopup.click();
+  await popup.getByText(off).waitFor();
+  assert.equal(await popup.getByText(on).count(), 0);
+  await page.getByText(off).waitFor();
   await page.locator('[role=switch][aria-checked=false]').waitFor();
   await page.getByRole('button', { name: 'Save interests' }).click();
   await page.getByText('Saved', { exact: true }).waitFor();
@@ -78,8 +88,17 @@ test('signing out, a wrong password, a reset email, and signing back in', async 
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
   assert.equal((await ask(page, { type: 'status' })).email, email);
 });
+test('signing out from the Interests page', async () => {
+  const page = await b.open('interests.html');
+  await page.getByLabel('Account menu').click();
+  await page.getByText(email).waitFor();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('link', { name: 'Sign in' }).waitFor();
+  await ask(page, { type: 'signIn', email, password: 'secret123' });
+});
 test('deleting the account needs the password and removes the login', async () => {
   const page = await b.open('interests.html');
+  await page.getByText('Delete your account').click();
   await page.getByLabel('Password', { exact: true }).fill('wrong-one');
   page.on('dialog', d => d.accept());
   await page.getByRole('button', { name: 'Delete account' }).click();

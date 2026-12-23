@@ -8,6 +8,7 @@ export const TOPICS: Topic[] = [
   topic('Tech', 'tech, technology, laptop, computer, phone, smartphone, tablet, software, app, ai, gadget, headphone, earbud, camera, vpn, antivirus, internet, wifi, 5g, smartwatch, cloud, coding'),
   topic('Gaming', 'game, gaming, gamer, playstation, xbox, nintendo, steam, console, esports, rpg, multiplayer, roblox, minecraft'),
   topic('Fitness', 'fitness, gym, workout, exercise, running, runner, yoga, protein, training, athlete, sportswear, cycling, treadmill, marathon, muscle'),
+  topic('Sports', 'sport, football, soccer, basketball, baseball, hockey, tennis, golf, volleyball, rugby, cricket, boxing, wrestling, nfl, nba, wnba, mlb, nhl, mls, fifa, ufc, ncaa, espn, stadium, league, championship, playoff, super bowl, world cup, olympics, jersey, sneaker'),
   topic('Food', 'food, restaurant, recipe, pizza, burger, coffee, tea, snack, drink, meal, grocery, groceries, cooking, chocolate, chicken, delivery, kitchen, taco, beverage'),
   topic('Travel', 'travel, flight, hotel, vacation, holiday, airline, cruise, resort, trip, booking, airport, tourism, luggage, destination'),
   topic('Fashion', 'fashion, clothing, clothes, shoe, sneaker, dress, dresses, jean, jacket, style, outfit, apparel, jewelry, handbag, watches, wear'),

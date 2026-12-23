@@ -74,6 +74,7 @@ export function connectCloud() {
     listAds: async (uid: string) => (await getDocs(query(adsOf(uid), orderBy('lastSeen', 'desc')))).docs.map(d => d.data() as SavedAd),
     setFavorite: (uid: string, id: string, favorite: boolean) => updateDoc(adDoc(uid, id), { favorite }),
     deleteAd: (uid: string, id: string) => deleteDoc(adDoc(uid, id)),
+    restoreAd: (uid: string, ad: SavedAd) => setDoc(adDoc(uid, ad.id), ad),
     deleteAllAds,
     getPrefs: async (uid: string) => cleanPrefs((await getDoc(userDoc(uid))).data()),
     /** "Saving" is only written when off, since on is the default. */

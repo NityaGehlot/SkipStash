@@ -42,7 +42,10 @@ test('visiting while signed in offers My Ads instead', async () => {
   const page = await visit();
   await page.getByRole('button', { name: 'See my ads' }).click();
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
-  await signOut();
+  const again = await visit();
+  await again.getByRole('button', { name: 'Sign out' }).click();
+  await again.getByRole('heading', { name: 'Create your account' }).waitFor();
+  assert.equal((await status()).email, null);
 });
 test('switches between creating an account and signing in', async () => {
   const page = await visit();
@@ -67,6 +70,7 @@ test('Google: new people pick interests, returning people see My Ads', async () 
 });
 test('a Google account is deleted by confirming with the same Google account', async () => {
   const interests = await b.open('interests.html');
+  await interests.getByText('Delete your account').click();
   const page = await newTab(b.context, () => interests.getByRole('link', { name: 'Delete account' }).click());
   assert.equal(await interests.getByLabel('Password', { exact: true }).isVisible(), false);
   const kept = (await status()).uid;
@@ -82,7 +86,7 @@ test('a Google account is deleted by confirming with the same Google account', a
 test('the web page can only sign in or sign up, not read or delete a stash', async () => {
   const page = await visit();
   await page.getByRole('heading', { name: 'Create your account' }).waitFor();
-  for (const type of ['listAds', 'deleteAll', 'getPrefs', 'signOut']) {
+  for (const type of ['listAds', 'deleteAll', 'getPrefs', 'setSaving']) {
     const reply: any = await page.evaluate(type => new Promise(done => {
       addEventListener('message', e => { if (e.data?.to === 'page' && e.data.id === 'x' + type) done(e.data.reply); });
       postMessage({ skipstash: true, to: 'extension', id: 'x' + type, msg: { type } }, location.origin);

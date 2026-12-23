@@ -3,32 +3,47 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width">
-  <title>My Ads · SkipStash</title>
+  <title>My Ads, SkipStash</title>
   <link rel="icon" href="icon48.png">
   <link rel="stylesheet" href="ui.css">
 </head>
 <body>
   <main class="page">
     <header>
-      <h1 class="brand"><img src="icon128.png" alt="">My Ads</h1>
-      <nav><a class="button" href="interests.html">Interests</a><button id="deleteAll" class="danger" hidden>Delete all</button></nav>
+      <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
+      <nav>
+        <a id="toInterests" class="button" href="interests.html" hidden>Interests</a>
+        <button id="refresh" class="round" aria-label="Refresh" title="Refresh" hidden><svg class="icon" data-icon="refresh"></svg></button>
+        <details id="menu" class="menu" hidden>
+          <summary aria-label="Account menu"></summary>
+          <div><p id="who"></p><button id="deleteAll" class="danger" hidden>Delete all ads</button><button id="signOut">Sign out</button></div>
+        </details>
+      </nav>
     </header>
+    <h1 id="heading" hidden>My Ads</h1>
     <div id="stash" hidden>
-      <div class="tabs" role="tablist" aria-label="Ads">
-        <button role="tab" data-tab="forYou" aria-selected="true">For you</button>
-        <button role="tab" data-tab="rest" aria-selected="false">Everything else</button>
-        <button role="tab" data-tab="favorites" aria-selected="false">Favorites</button>
+      <div class="top">
+        <div class="tabs" role="tablist" aria-label="Ads">
+          <button role="tab" data-tab="forYou" aria-selected="true">For you <span></span></button>
+          <button role="tab" data-tab="rest" aria-selected="false">Everything else <span></span></button>
+          <button role="tab" data-tab="favorites" aria-selected="false">Favorites <span></span></button>
+        </div>
+        <div class="search">
+          <svg class="icon" data-icon="search"></svg>
+          <label class="hidden-label" for="search">Search</label>
+          <input id="search" type="search" placeholder="Search your ads">
+        </div>
       </div>
-      <div class="filters">
-        <div><label for="search">Search</label><input id="search" type="search"></div>
-        <div><label for="topic">Topic</label><select id="topic"><option value="">All topics</option></select></div>
-      </div>
+      <div id="topics" class="chips" role="group" aria-label="Topics"></div>
       <div id="list"></div>
     </div>
-    <p id="signedOut" class="empty" hidden>Sign in to see your stash.<br><br>
-      <a class="button primary" data-site="">Create account</a> <a class="button" data-site="?signin">Sign in</a></p>
+    <div id="signedOut" class="empty" hidden>
+      <h1>My Ads</h1>
+      <p>Sign in to see your stash.</p>
+      <a class="button primary" data-site="">Create account</a><a class="button" data-site="?signin">Sign in</a>
+    </div>
     <p id="empty" class="empty">Opening your stash…</p>
-    <p id="note" class="note" role="status"></p>
+    <div class="toast"><p id="note" class="note" role="status"></p></div>
   </main>
   <script src="ads.js"></script>
 </body>
