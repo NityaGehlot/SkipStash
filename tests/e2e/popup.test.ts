@@ -109,3 +109,10 @@ test('deleting the account needs the password and removes the login', async () =
   await page.getByText('Your account is deleted').waitFor();
   assert.ok((await ask(page, { type: 'signIn', email, password: 'secret123' })).error);
 });
+test('stays white on computers set to dark mode', async () => {
+  for (const name of ['popup.html', 'ads.html', 'interests.html']) {
+    const page = await b.open(name);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), 'rgb(255, 255, 255)', name);
+  }
+});

@@ -1,15 +1,12 @@
 @font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format('woff2'); font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; }
 @font-face { font-family: Figtree; src: url(fonts/figtree.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
 
-/* Teal and yellow come from the icon. Yellow is also how YouTube marks ads on its timeline. */
+/* White, with green for anything you can press or have switched on. Yellow is how YouTube marks ads on its timeline. */
 :root {
-  color-scheme: light dark;
-  --page: #fbfdfc; --lift: #fff; --wash: #e6f2ef; --ink: #0f2f2d; --soft: #55706d;
-  --pine: #0b6e69; --on-pine: #fff; --marker: #ffc933; --bad: #b3261e;
+  color-scheme: light;
+  --page: #fff; --wash: #eef8f1; --ink: #15231b; --soft: #58695f;
+  --green: #0b8043; --on-green: #fff; --marker: #ffc933; --bad: #b3261e;
   --glide: cubic-bezier(.3, 1.2, .4, 1);
-}
-@media (prefers-color-scheme: dark) {
-  :root { --page: #0d1f1e; --lift: #21403e; --wash: #183231; --ink: #e9f5f2; --soft: #9dbab6; --pine: #63d2c6; --on-pine: #06302d; --bad: #ffa199; }
 }
 
 * { box-sizing: border-box; }
@@ -18,7 +15,7 @@ body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 Fig
 h1, h2, h3, p { margin: 0; }
 h1 { font: 800 40px/1.05 Anybody, sans-serif; font-stretch: 105%; letter-spacing: -.02em; text-wrap: balance; }
 h2 { font-size: 18px; font-weight: 700; line-height: 1.3; }
-a { color: var(--pine); font-weight: 600; text-underline-offset: 3px; }
+a { color: var(--green); font-weight: 600; text-underline-offset: 3px; }
 svg.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 :focus-visible { outline: 3px solid var(--marker); outline-offset: 3px; }
 .hint, .note { color: var(--soft); }
@@ -30,37 +27,37 @@ svg.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentCol
 
 /* Controls */
 button, .button { font: inherit; font-weight: 650; color: inherit; border: 0; cursor: pointer; background: var(--wash); border-radius: 99px; padding: 11px 20px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, transform .15s; }
-button:hover, .button:hover { background: color-mix(in srgb, var(--wash), var(--pine) 16%); }
+button:hover, .button:hover { background: color-mix(in srgb, var(--wash), var(--green) 16%); }
 button:active, .button:active { transform: scale(.97); }
 button:disabled { opacity: .55; cursor: default; }
-.primary { background: var(--pine); color: var(--on-pine); }
-.primary:hover { background: color-mix(in srgb, var(--pine), var(--ink) 20%); }
-.plain, .plain:hover { background: none; padding: 4px 0; color: var(--pine); font-weight: 600; }
+.primary { background: var(--green); color: var(--on-green); }
+.primary:hover { background: color-mix(in srgb, var(--green), var(--ink) 20%); }
+.plain, .plain:hover { background: none; padding: 4px 0; color: var(--green); font-weight: 600; }
 .plain:hover { text-decoration: underline; text-underline-offset: 3px; }
 .round { width: 44px; height: 44px; padding: 0; }
 .wide { width: 100%; }
 
 input:not([type=checkbox]) { font: inherit; color: inherit; width: 100%; padding: 12px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--wash); transition: border-color .15s; }
-input:not([type=checkbox]):focus { outline: none; border-color: var(--pine); }
+input:not([type=checkbox]):focus { outline: none; border-color: var(--green); }
 label { font-weight: 650; }
 form label + input, form label + .reveal, form label + .tags { margin-top: 6px; }
 
 [role=switch], [role=switch]:hover { flex: none; width: 54px; height: 32px; padding: 4px; justify-content: flex-start; background: color-mix(in srgb, var(--soft), var(--page) 45%); transition: background .2s; }
 [role=switch]::before { content: ''; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .28s var(--glide); }
-[role=switch][aria-checked=true] { background: var(--pine); }
+[role=switch][aria-checked=true] { background: var(--green); }
 [role=switch][aria-checked=true]::before { transform: translateX(22px); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; border: 0; margin: 0; padding: 0; }
 .chips button, .chips label { font-weight: 600; padding: 9px 16px; border-radius: 99px; background: var(--wash); cursor: pointer; position: relative; transition: background .15s, color .15s, transform .15s; }
 .chips label:active { transform: scale(.96); }
-.chips label:hover { background: color-mix(in srgb, var(--wash), var(--pine) 16%); }
-.chips [aria-pressed=true], .chips label:has(:checked) { background: var(--pine); color: var(--on-pine); }
+.chips label:hover { background: color-mix(in srgb, var(--wash), var(--green) 16%); }
+.chips [aria-pressed=true], .chips label:has(:checked) { background: var(--green); color: var(--on-green); }
 .chips label:has(:focus-visible) { outline: 3px solid var(--marker); outline-offset: 2px; }
 .chips input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 
 /* Typed words turn into tags */
 .tags { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border-radius: 16px; background: var(--wash); border: 2px solid transparent; cursor: text; }
-.tags:focus-within { border-color: var(--pine); }
+.tags:focus-within { border-color: var(--green); }
 .tags input:not([type=checkbox]) { flex: 1 1 160px; width: auto; background: none; border: 0; padding: 6px 8px; }
 .tags button { padding: 6px 8px 6px 14px; background: var(--page); font-weight: 600; }
 .tags button svg { width: 16px; height: 16px; opacity: .6; }
@@ -68,11 +65,11 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
 
 /* A video timeline whose playhead hops over the ad markers */
-.timeline { position: relative; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--pine), var(--page) 72%); }
+.timeline { position: relative; height: 6px; border-radius: 9px; background: color-mix(in srgb, var(--green), var(--page) 72%); }
 .timeline i { position: absolute; top: 0; height: 100%; width: 11%; background: var(--marker); }
 .timeline i:nth-child(1) { left: 24%; }
 .timeline i:nth-child(2) { left: 62%; }
-.timeline b { position: absolute; top: 50%; left: 88%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--pine); animation: hop 2.6s ease-in-out both; }
+.timeline b { position: absolute; top: 50%; left: 88%; width: 16px; height: 16px; margin: -8px; border-radius: 50%; background: var(--green); animation: hop 2.6s ease-in-out both; }
 .paused .timeline b { left: 24%; animation: none; background: var(--soft); }
 @keyframes hop {
   0% { left: 4%; transform: none; } 22% { left: 22%; transform: none; } 31% { left: 30%; transform: translateY(-14px); }
@@ -88,7 +85,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .popup section { display: grid; gap: 6px; }
 .popup .go { justify-content: flex-start; background: none; padding: 11px 12px; margin: 0 -12px; border-radius: 14px; color: inherit; gap: 12px; }
 .popup .go:hover { background: var(--wash); }
-.popup .go svg:first-child { color: var(--pine); }
+.popup .go svg:first-child { color: var(--green); }
 .popup .go svg:last-child { margin-left: auto; opacity: .45; width: 18px; }
 .popup .setting + .go { margin-top: 10px; }
 .popup .hint { font-size: 14px; }
@@ -102,18 +99,18 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .page > header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 44px; }
 .page nav { display: flex; gap: 10px; align-items: center; }
 .menu { position: relative; }
-.menu summary { list-style: none; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--marker); color: #0f2f2d; font: 800 18px/1 Anybody, sans-serif; }
+.menu summary { list-style: none; cursor: pointer; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--marker); color: #15231b; font: 800 18px/1 Anybody, sans-serif; }
 .menu summary::-webkit-details-marker { display: none; }
-.menu > div { position: absolute; right: 0; top: 54px; z-index: 5; width: 260px; padding: 10px; border-radius: 20px; background: var(--lift); box-shadow: 0 14px 44px #0f2f2d38, 0 0 0 1px #0f2f2d12; display: grid; transform-origin: top right; animation: open .18s var(--glide); }
+.menu > div { position: absolute; right: 0; top: 54px; z-index: 5; width: 260px; padding: 10px; border-radius: 20px; background: var(--page); box-shadow: 0 14px 44px #15231b38, 0 0 0 1px #15231b12; display: grid; transform-origin: top right; animation: open .18s var(--glide); }
 @keyframes open { from { opacity: 0; transform: scale(.94); } }
 .menu p { padding: 8px 14px; color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
 .menu button { justify-content: flex-start; background: none; border-radius: 12px; padding: 10px 14px; }
-.menu button:hover { background: color-mix(in srgb, var(--lift), var(--pine) 14%); }
+.menu button:hover { background: color-mix(in srgb, var(--page), var(--green) 14%); }
 
 /* My Ads */
 .top { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; margin: 24px 0 18px; }
 .tabs { display: flex; padding: 4px; border-radius: 99px; background: var(--wash); position: relative; isolation: isolate; }
-.tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--lift); border-radius: 99px; transition: transform .3s var(--glide), width .3s var(--glide); box-shadow: 0 2px 8px #0f2f2d1f; }
+.tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--page); border-radius: 99px; transition: transform .3s var(--glide), width .3s var(--glide); box-shadow: 0 2px 8px #15231b1f; }
 .tabs button, .tabs button:hover { background: none; padding: 9px 18px; color: var(--soft); }
 .tabs [aria-selected=true] { color: var(--ink); }
 .tabs span { font-weight: 500; opacity: .7; }
@@ -140,7 +137,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .visit:focus-visible::after { outline: 3px solid var(--marker); outline-offset: 3px; }
 .star { position: absolute; top: 12px; right: 12px; z-index: 1; background: #ffffff38; color: var(--fg); }
 .star:hover { background: #ffffff66; }
-.star[aria-pressed=true] { background: #fff; color: #0f2f2d; }
+.star[aria-pressed=true] { background: #fff; color: #15231b; }
 .star[aria-pressed=true] svg { fill: var(--marker); }
 .remove { width: 38px; height: 38px; background: none; color: var(--soft); }
 
@@ -148,7 +145,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .empty h1 { color: var(--ink); margin-bottom: 12px; }
 .empty .button { margin: 22px 4px 0; font-size: 16px; }
 .toast { position: fixed; left: 0; right: 0; bottom: 28px; display: grid; place-items: center; pointer-events: none; z-index: 9; }
-.toast .note { pointer-events: auto; background: #0f2f2d; color: #fff; padding: 12px 22px; border-radius: 99px; box-shadow: 0 10px 30px #0f2f2d47; animation: open .2s var(--glide); }
+.toast .note { pointer-events: auto; background: var(--ink); color: #fff; padding: 12px 22px; border-radius: 99px; box-shadow: 0 10px 30px #15231b47; animation: open .2s var(--glide); }
 .toast .note.problem { background: #8c1d18; }
 .toast button, .toast button:hover { background: none; color: var(--marker); padding: 0; margin-left: 14px; }
 .busy svg { animation: spin .8s linear infinite; }
@@ -160,7 +157,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .group { margin-top: 44px; }
 .group label + .hint { margin: 2px 0 14px; }
 .finish { display: flex; align-items: center; gap: 12px; position: sticky; bottom: 0; padding: 18px 0; margin-top: 28px; background: linear-gradient(transparent, var(--page) 30%); }
-.step { color: var(--pine); font-weight: 650; margin-bottom: 8px; }
+.step { color: var(--green); font-weight: 650; margin-bottom: 8px; }
 .closing { margin-top: 40px; color: var(--soft); }
 .closing summary { cursor: pointer; font-weight: 600; width: fit-content; }
 .closing > * + * { margin-top: 14px; max-width: 420px; }
@@ -181,7 +178,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .field .plain { margin-top: 6px; }
 .reveal { position: relative; }
 .reveal input:not([type=checkbox]) { padding-right: 78px; }
-.reveal button, .reveal button:hover { position: absolute; right: 6px; top: 6px; bottom: 6px; padding: 0 14px; background: none; color: var(--pine); }
+.reveal button, .reveal button:hover { position: absolute; right: 6px; top: 6px; bottom: 6px; padding: 0 14px; background: none; color: var(--green); }
 .wall { background: var(--wash); overflow: hidden; position: relative; }
 .wall > div { position: absolute; inset: -12% -14%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; align-content: center; transform: rotate(-7deg); }
 .wall > div > div:nth-child(3n + 2) { translate: 0 34%; }
