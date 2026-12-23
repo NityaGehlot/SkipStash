@@ -1,8 +1,9 @@
 // Accounts and storage (Firebase). Only the background worker uses this.
 import { initializeApp } from 'firebase/app';
 import {
-  connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, onAuthStateChanged,
-  reauthenticateWithCredential, sendPasswordResetEmail, signInWithEmailAndPassword, signOut,
+  connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, EmailAuthProvider, getAuth, GoogleAuthProvider,
+  onAuthStateChanged,
+  reauthenticateWithCredential, sendPasswordResetEmail, signInWithCredential, signInWithEmailAndPassword, signOut,
 } from 'firebase/auth/web-extension';
 import {
   collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, orderBy, query, runTransaction,
@@ -25,6 +26,9 @@ export function connectCloud() {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
+  /** The sign-up page does the Google part and passes on its token. (The emulator only knows ID tokens.) */
+  const googleCredential = (token: string) =>
+    __EMULATOR__ ? GoogleAuthProvider.credential(token) : GoogleAuthProvider.credential(null, token);
   const adsOf = (uid: string) => collection(db, 'users', uid, 'ads');
   const adDoc = (uid: string, id: string) => doc(db, 'users', uid, 'ads', id);
   const userDoc = (uid: string) => doc(db, 'users', uid);
@@ -46,12 +50,14 @@ export function connectCloud() {
     },
     signUp: (email: string, password: string) => createUserWithEmailAndPassword(auth, email, password),
     signIn: (email: string, password: string) => signInWithEmailAndPassword(auth, email, password),
+    signInGoogle: (token: string) => signInWithCredential(auth, googleCredential(token)),
     signOut: () => signOut(auth),
     resetPassword: (email: string) => sendPasswordResetEmail(auth, email),
     async confirmPassword(password: string) {
       const user = auth.currentUser!;
       await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email!, password));
     },
+    confirmGoogle: (token: string) => reauthenticateWithCredential(auth.currentUser!, googleCredential(token)),
     async deleteAccount() {
       const user = auth.currentUser!;
       await deleteAllAds(user.uid);
@@ -70,6 +76,7 @@ export function connectCloud() {
     deleteAd: (uid: string, id: string) => deleteDoc(adDoc(uid, id)),
     deleteAllAds,
     getPrefs: async (uid: string) => cleanPrefs((await getDoc(userDoc(uid))).data()),
-    setPrefs: (uid: string, prefs: Preferences) => setDoc(userDoc(uid), prefs),
+    /** "Saving" is only written when off, since on is the default. */
+    setPrefs: (uid: string, { saving, ...prefs }: Preferences) => setDoc(userDoc(uid), saving ? prefs : { ...prefs, saving }),
   };
 }

@@ -1,7 +1,7 @@
 import { linkHost, matchAd } from './match.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, ask, el, openAccount, run } from './ui.ts';
+import { $, ask, el, linkToSite, openAccount, run } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
@@ -81,6 +81,7 @@ $('deleteAll').onclick = () => {
   void run($('deleteAll'), $('note'), async () => { await ask({ type: 'deleteAll' }); entries = []; show(); });
 };
 
+linkToSite();
 void run(null, $('note'), async () => {
   try {
     if ((await openAccount()).email === null) {

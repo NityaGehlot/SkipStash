@@ -29,13 +29,18 @@ Skipping works right away, with no account.
 
 Press the SkipStash button in your browser's toolbar (it may be under the puzzle-piece icon), then:
 
-1. **Create account** opens a new tab. Enter an email and password.
-2. Pick what you're into: topics, your own keywords, and any advertisers to leave out.
+1. **Create account** opens SkipStash's sign-up page. Continue with Google, or use your email. **Suggest a strong
+   password** fills one in for you, and your browser will offer to save it.
+2. Choose whether to save skipped ads, and pick what you're into: topics, your own keywords, and any advertisers to
+   leave out.
 3. Watch YouTube as usual. Skipped ads are saved from now on.
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
 **For you**, the rest are under **Everything else**, and you can favorite, search, visit or delete any of them.
-Change what counts as a match under **Interests** at any time. Sign in on another computer to see the same ads there.
+Change what counts as a match under **Interests** at any time.
+
+The **Save skipped ads** switch, in the SkipStash button's menu and under **Interests**, turns saving off and on whenever
+you like. When it's off, ads are still skipped, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
 ## Change the code
 
@@ -58,14 +63,14 @@ npm run build
 That makes a `dist` folder. Load it in your browser with the install steps above, picking `dist` instead of the
 download. Remove the downloaded copy first, so two aren't running at once.
 
-Run this while you work. It rebuilds whenever you save a file in `src`:
+Run this while you work. It rebuilds whenever you save a file in `src` or `web`:
 
 ```bash
 npm run watch
 ```
 
 After a change, press the reload arrow on SkipStash in the extensions page, then reload YouTube. Changes to
-`static` or `manifest.json` need `npm run build`. Pushing to `main` also refreshes the download.
+`static` or `manifest.json` need `npm run build`. Pushing to `main` also refreshes the download and the sign-up page.
 
 | Where | What |
 |---|---|
@@ -73,7 +78,9 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/topics.ts` | The interests and the words behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
-| `src/popup.ts`, `src/account.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML and CSS are in `static`) |
+| `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |
+| `src/bridge.ts` | Passes messages between the sign-up page and the extension |
+| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML and CSS are in `static`) |
 
 Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
 

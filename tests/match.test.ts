@@ -5,7 +5,7 @@ import { isBlocked, matchAd } from '../src/match.ts';
 import type { Preferences, SavedAd } from '../src/types.ts';
 
 const ad = (over: Partial<SavedAd>): SavedAd => ({ id: '1', firstSeen: 1, lastSeen: 1, timesSeen: 1, favorite: false, ...over });
-const prefs = (over: Partial<Preferences> = {}): Preferences => ({ topics: [], keywords: [], blocked: [], ...over });
+const prefs = (over: Partial<Preferences> = {}): Preferences => ({ topics: [], keywords: [], blocked: [], saving: true, ...over });
 
 test('has the fifteen topics', () => {
   assert.deepEqual(TOPICS.map(t => t.label), ['Tech', 'Gaming', 'Fitness', 'Food', 'Travel', 'Fashion', 'Beauty', 'Finance',

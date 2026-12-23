@@ -17,11 +17,15 @@
   <section id="signedOut" hidden>
     <strong>Keep the ads worth seeing</strong>
     <p class="hint">Create a free account, and skipped ads are saved for you to look at later.</p>
-    <a class="button primary wide" href="account.html" target="_blank">Create account</a>
-    <p class="note">Already have one? <a href="account.html?signin" target="_blank">Sign in</a></p>
+    <a class="button primary wide" data-site="" target="_blank">Create account</a>
+    <p class="note">Already have one? <a data-site="?signin" target="_blank">Sign in</a></p>
   </section>
 
   <section id="signedIn" hidden>
+      <div class="setting">
+        <div><strong>Save skipped ads</strong><p class="hint">Off: ads are still skipped, just not kept.</p></div>
+        <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
+      </div>
     <div class="row" style="margin-top:0">
       <a class="button primary" href="ads.html" target="_blank">My Ads</a>
       <a class="button" href="interests.html" target="_blank">Interests</a>

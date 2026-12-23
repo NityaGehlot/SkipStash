@@ -1,4 +1,4 @@
-import { $, ask, run, type Status } from './ui.ts';
+import { $, ask, linkToSite, run, savingSwitch, type Status } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
@@ -18,9 +18,11 @@ async function showAccount() {
   $('signedOut').hidden = s.email !== null;
   $('signedIn').hidden = s.email === null;
   $('who').textContent = s.email ?? '';
+  if (s.email !== null) await savingSwitch($('saving'), note);
 }
 
 $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ type: 'signOut' }); await showAccount(); });
 
 chrome.storage.local.get('enabled').then(s => showEnabled(s.enabled !== false));
+linkToSite();
 void run(null, note, showAccount);

@@ -16,6 +16,8 @@ const prefs = { topics: ['tech'], keywords: [], blocked: [] };
 
 test('you can use your own stash and interests', async () => {
   await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), prefs));
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), { ...prefs, saving: false }));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), { ...prefs, saving: 'no' }));
   await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/ads/a1'), ad()));
   await assertSucceeds(getDocs(collection(as('alice'), 'users/alice/ads')));
   await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice/ads/a1')));

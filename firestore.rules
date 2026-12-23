@@ -12,7 +12,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read, delete: if isOwner(uid);
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['topics', 'keywords', 'blocked'])
+        && request.resource.data.keys().hasOnly(['topics', 'keywords', 'blocked', 'saving'])
+        && (!('saving' in request.resource.data) || request.resource.data.saving is bool)
         && request.resource.data.topics is list && request.resource.data.topics.size() <= 50
         && request.resource.data.keywords is list && request.resource.data.keywords.size() <= 200
         && request.resource.data.blocked is list && request.resource.data.blocked.size() <= 200;

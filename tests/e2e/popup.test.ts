@@ -20,6 +20,8 @@ test('a new account is walked through interests to My Ads', async () => {
   const { page, email: made } = await signUp(b.open);
   email = made;
   assert.equal(await page.getByRole('button', { name: 'Delete account' }).count(), 0);
+  const saving = page.getByRole('switch', { name: 'Save skipped ads' });
+  assert.equal(await saving.getAttribute('aria-checked'), 'true');
   await page.getByLabel('Tech', { exact: true }).check();
   await page.getByRole('button', { name: 'Save and see my ads' }).click();
   await page.getByText('Nothing here yet').waitFor();
@@ -32,6 +34,7 @@ test('signed in, the popup opens My Ads and Interests in new tabs', async () => 
 });
 test('interests survive a reload', async () => {
   const page = await b.open('interests.html');
+  await page.getByRole('heading', { name: 'Your interests' }).waitFor();
   await page.getByLabel('Tech', { exact: true }).check();
   await page.getByLabel('Your own keywords').fill('lego\nmechanical keyboard');
   await page.getByLabel('Advertisers to leave out').fill('Bolt, Bolt');
@@ -43,39 +46,46 @@ test('interests survive a reload', async () => {
   assert.equal(await page.getByLabel('Your own keywords').inputValue(), 'lego\nmechanical keyboard');
   assert.equal(await page.getByLabel('Advertisers to leave out').inputValue(), 'Bolt');
 });
+test('saving can be switched off and on, stays in step everywhere, and survives saving interests', async () => {
+  const popup = await b.open('popup.html');
+  const page = await b.open('interests.html');
+  const inPopup = popup.getByRole('switch', { name: 'Save skipped ads' });
+  const inPage = page.locator('[role=switch][aria-label="Save skipped ads"]');
+  await page.getByRole('heading', { name: 'Your interests' }).waitFor();
+  await inPopup.click();
+  await page.locator('[role=switch][aria-checked=false]').waitFor();
+  await page.getByRole('button', { name: 'Save interests' }).click();
+  await page.getByText('Saved', { exact: true }).waitFor();
+  assert.equal((await ask(page, { type: 'getPrefs' })).prefs.saving, false);
+  await inPage.click();
+  await popup.locator('[role=switch][aria-label="Save skipped ads"][aria-checked=true]').waitFor();
+  assert.equal((await ask(page, { type: 'getPrefs' })).prefs.saving, true);
+});
 test('signing out, a wrong password, a reset email, and signing back in', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('button', { name: 'Sign out' }).click();
   const page = await newTab(b.context, () => popup.getByRole('link', { name: 'Sign in' }).click());
+  const password = page.getByLabel('Password', { exact: true });
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('wrong-one');
+  await password.fill('wrong-one');
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.getByText('don’t match an account').waitFor();
   await page.getByRole('button', { name: 'Forgot password' }).click();
   await page.getByText('password reset link').waitFor();
-  await page.getByLabel('Password').fill('secret123');
+  await password.fill('secret123');
   await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'See my ads' }).click();
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
   assert.equal((await ask(page, { type: 'status' })).email, email);
 });
-test('the account page switches between signing up and signing in, and is skipped when signed in', async () => {
-  const page = await b.open('account.html');
-  await page.getByRole('heading', { name: 'My Ads' }).waitFor();
-  await ask(page, { type: 'signOut' });
-  await page.getByRole('link', { name: 'Create account' }).click();
-  await page.getByRole('heading', { name: 'Create your account' }).waitFor();
-  await page.getByRole('link', { name: 'Sign in' }).click();
-  await page.getByRole('heading', { name: 'Welcome back' }).waitFor();
-  await ask(page, { type: 'signIn', email, password: 'secret123' });
-});
 test('deleting the account needs the password and removes the login', async () => {
   const page = await b.open('interests.html');
-  await page.getByLabel('Password').fill('wrong-one');
+  await page.getByLabel('Password', { exact: true }).fill('wrong-one');
   page.on('dialog', d => d.accept());
   await page.getByRole('button', { name: 'Delete account' }).click();
   await page.getByText('don’t match an account').waitFor();
   assert.equal((await ask(page, { type: 'status' })).email, email);
-  await page.getByLabel('Password').fill('secret123');
+  await page.getByLabel('Password', { exact: true }).fill('secret123');
   await page.getByRole('button', { name: 'Delete account' }).click();
   await page.getByText('Your account is deleted').waitFor();
   assert.ok((await ask(page, { type: 'signIn', email, password: 'secret123' })).error);

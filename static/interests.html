@@ -13,11 +13,18 @@
       <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
       <nav><a class="button" href="ads.html">My Ads</a></nav>
     </header>
-    <p id="signedOut" class="panel" hidden><a href="account.html">Create an account</a> or <a href="account.html?signin">sign in</a> to choose your interests.</p>
+    <p id="signedOut" class="panel" hidden><a data-site="">Create an account</a> or <a data-site="?signin">sign in</a> to choose your interests.</p>
     <div id="signedIn" hidden>
       <p id="loading" class="note" role="status"></p>
+      <p id="step" class="step" hidden>Step 2 of 2</p>
+      <section class="panel">
+      <div class="setting">
+        <div><strong>Save skipped ads</strong><p class="hint">Turn this off or on whenever you like, here or from the SkipStash button. When it’s off, ads are still skipped, and ads you’ve already saved stay in My Ads.</p></div>
+        <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
+      </div>
+      <p id="savingNote" class="note" role="status"></p>
+      </section>
       <form id="form" class="panel" hidden>
-        <p id="step" class="step" hidden>Step 2 of 2</p>
         <h1 id="title">Your interests</h1>
         <p class="hint">Matching ads go under “For you”. Everything else is kept too, in its own tab.</p>
         <fieldset id="topics" aria-label="Topics"></fieldset>
@@ -37,9 +44,12 @@
       <form id="closeForm" class="panel">
         <h2>Delete your account</h2>
         <p class="hint">Removes your account, interests and every stashed ad for good.</p>
+        <div id="withGoogle" hidden><a class="button danger" data-site="?delete" target="_blank">Delete account</a></div>
+        <div id="withPassword">
         <label for="password">Password</label>
         <input id="password" type="password" autocomplete="current-password" required>
         <div class="field"><button id="close" class="danger">Delete account</button></div>
+        </div>
         <p id="closeNote" class="note" role="status"></p>
       </form>
     </div>

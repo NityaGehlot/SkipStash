@@ -4,9 +4,14 @@
 
 **Signed in**, it stores in the Firebase project it was built with:
 
-- your email address and login, handled by Firebase Authentication
+- your email address and login, handled by Firebase Authentication. With Google, that also includes your Google
+  name and profile picture address
+- whether saving skipped ads is on
 - your interests, keywords and the advertisers you leave out
 - each skipped ad's advertiser, title, picture address, link, when it was first and last seen, and how often
+
+The sign-up page (hosted on GitHub Pages) passes your login to the extension and keeps nothing itself. If you let your
+browser save your password, that is between you and your browser. While saving is off, ad details aren't read.
 
 Ads waiting to be saved, and a copy of your interests, are also kept on your computer.
 

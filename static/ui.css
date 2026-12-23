@@ -44,6 +44,11 @@ input:not([type=checkbox]), textarea, select {
 .email { overflow-wrap: anywhere; color: var(--soft); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
+.setting { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.setting .hint { margin: 2px 0 0; }
+[role=switch] { flex: none; }
+.setting + .row { margin-top: 14px !important; }
+
 /* Pages */
 .page { max-width: 1040px; margin: 0 auto; padding: 28px 20px 60px; }
 .page > header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
@@ -77,3 +82,10 @@ fieldset input { position: absolute; inset: 0; width: 100%; height: 100%; margin
 .ad [aria-pressed=true] { background: var(--pop); border-color: var(--pop); color: #17252a; }
 .empty { padding: 40px 20px; text-align: center; color: var(--soft); }
 @media (max-width: 620px) { .ad { grid-template-columns: 56px minmax(0, 1fr); } .ad .actions { grid-column: 1 / -1; justify-content: flex-start; } }
+
+/* Sign-up page */
+.google { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; }
+.google svg { width: 18px; height: 18px; }
+.or { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; color: var(--soft); }
+.or::before, .or::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.reveal { display: flex; gap: 8px; }

@@ -1,6 +1,6 @@
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
-import { $, ask, el, openAccount, run } from './ui.ts';
+import { $, ask, el, linkToSite, openAccount, run, savingSwitch } from './ui.ts';
 
 const keywords = $<HTMLTextAreaElement>('keywords');
 const blocked = $<HTMLTextAreaElement>('blocked');
@@ -54,10 +54,14 @@ $('closeForm').onsubmit = e => {
 };
 
 void (async () => {
-  const { email } = await openAccount(() => deleting);
+  linkToSite();
+  const { email, hasPassword } = await openAccount(() => deleting);
   $('signedOut').hidden = email !== null;
   if (email === null) return;
+  $('withPassword').hidden = !hasPassword;
+  $('withGoogle').hidden = hasPassword;
   $('signedIn').hidden = false;
+  void run(null, $('savingNote'), () => savingSwitch($('saving'), $('savingNote')));
   // The form appears only once loaded, so early edits or a failed load can't overwrite saved interests.
   await run(null, $('loading'), async () => {
     await load();

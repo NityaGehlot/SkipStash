@@ -21,12 +21,13 @@ test('an older sighting sent late does not move last seen backwards', () => {
   assert.equal(m.lastSeen, 50);
 });
 test('preferences are tidied: unknown topics, blanks and repeats go', () => {
-  assert.deepEqual(cleanPrefs({ topics: ['tech', 'nope'], keywords: [' lego ', 'LEGO', ''], blocked: 'x' }), { topics: ['tech'], keywords: ['lego'], blocked: [] });
-  assert.deepEqual(cleanPrefs(undefined), { topics: [], keywords: [], blocked: [] });
+  assert.deepEqual(cleanPrefs({ topics: ['tech', 'nope'], keywords: [' lego ', 'LEGO', ''], blocked: 'x' }), { topics: ['tech'], keywords: ['lego'], blocked: [], saving: true });
+  assert.deepEqual(cleanPrefs(undefined), { topics: [], keywords: [], blocked: [], saving: true });
+  assert.equal(cleanPrefs({ saving: false }).saving, false);
 });
 test('errors read like plain English', () => {
-  assert.equal(friendlyError({ code: 'auth/invalid-credential' }), 'That email and password don’t match an account.');
-  assert.equal(friendlyError({ code: 'auth/email-already-in-use' }), 'That email already has an account. Sign in instead.');
+  assert.equal(friendlyError({ code: 'auth/invalid-credential' }), 'That email and password don’t match an account. If you signed up with Google, use that button instead.');
+  assert.equal(friendlyError({ code: 'auth/email-already-in-use' }), 'That email already has an account. Sign in instead, or continue with Google.');
   assert.match(friendlyError(new Error('???')), /Something went wrong/);
 });
 test('the same ad with and without its link is one entry', async () => {

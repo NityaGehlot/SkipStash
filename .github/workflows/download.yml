@@ -1,21 +1,18 @@
-# Builds the extension after every change to main and refreshes the README's download link.
-name: Update download
+# After every change to main: tests, publishes the sign-up page, then refreshes the README's download link.
+name: Publish
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: write
-
-concurrency: download
+concurrency: publish
 
 jobs:
-  download:
+  build:
     runs-on: ubuntu-latest
-    env:
-      GH_TOKEN: ${{ github.token }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -27,8 +24,41 @@ jobs:
       - run: npm run build
       - name: Zip the extension
         run: mv dist SkipStash && zip -r SkipStash.zip SkipStash
-      - name: Publish the zip
-        run: |
+      - uses: actions/upload-artifact@v4
+        with:
+          name: extension
+          path: SkipStash.zip
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  sign-up-page:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+  # Last, because the extension needs the sign-up page to be there.
+  download:
+    needs: sign-up-page
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: extension
+      - run: |
           if ! gh release view download >/dev/null 2>&1; then
             gh release create download --target "$GITHUB_SHA" --title "Download SkipStash" --notes "Placeholder"
           fi

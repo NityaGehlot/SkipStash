@@ -51,6 +51,19 @@ test('a blocked advertiser is skipped but not saved', async () => {
   assert.deepEqual(ads.map(a => a.title), ['Acme Running Shoes']);
 });
 
+test('with saving off, ads are still skipped, none are saved, and earlier ones stay', async () => {
+  const popup = await b.open('popup.html');
+  const before = (await ask(popup, { type: 'listAds' })).ads;
+  assert.ok(before.length > 0);
+  await popup.getByRole('switch', { name: 'Save skipped ads' }).click();
+  await popup.locator('[role=switch][aria-label="Save skipped ads"][aria-checked=false]').waitFor();
+  const page = await fakeYouTube(b.context, [{ title: 'Zebra Tours', site: 'zebra.example.com' }]);
+  await page.waitForFunction(() => (window as any).log.includes('video'));
+  await popup.waitForTimeout(800);
+  assert.deepEqual((await ask(popup, { type: 'listAds' })).ads, before);
+  await popup.getByRole('switch', { name: 'Save skipped ads' }).click();
+});
+
 test('switched off, ads play normally', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('switch', { name: 'Skip ads' }).click();

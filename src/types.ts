@@ -10,4 +10,4 @@ export type SavedAd = Omit<CapturedAd, 'seenAt'> & {
   favorite: boolean;
 };
 
-export type Preferences = { topics: string[]; keywords: string[]; blocked: string[] };
+export type Preferences = { topics: string[]; keywords: string[]; blocked: string[]; /** Whether skipped ads are saved. */ saving: boolean };

@@ -1,14 +1,23 @@
 // Opens a real browser with the test build of SkipStash loaded.
 import { chromium, type BrowserContext, type Page } from 'playwright';
-import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
+
+export const SITE = 'http://127.0.0.1:5050/SkipStash/';
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
 
 export async function openBrowser() {
   const dir = resolve('dist-test');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
-    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--autoplay-policy=no-user-gesture-required'],
+    args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--autoplay-policy=no-user-gesture-required',
+      '--disable-features=LocalNetworkAccessChecks'],
   });
   context.setDefaultTimeout(8000);
+  await context.route(`${SITE}**`, r => {
+    const file = new URL(r.request().url()).pathname.replace('/SkipStash/', '') || 'index.html';
+    return r.fulfill({ contentType: TYPES[extname(file)], body: readFileSync(resolve('site-test', file)) });
+  });
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const base = new URL('/', worker.url()).href;
   const open = async (name: string) => { const page = await context.newPage(); await page.goto(base + name); return page; };
@@ -27,8 +36,9 @@ export async function signUp(open: (n: string) => Promise<Page>, email = `u${Dat
   const popup = await open('popup.html');
   const page = await newTab(popup.context(), () => popup.getByRole('link', { name: 'Create account' }).click());
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('secret123');
+  await page.getByLabel('Password', { exact: true }).fill('secret123');
   await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('button', { name: 'Choose my interests' }).click();
   await page.getByRole('heading', { name: 'What are you into?' }).waitFor();
   await popup.reload();
   await popup.getByText(email).waitFor();

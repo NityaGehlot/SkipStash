@@ -5,17 +5,20 @@ import { createSkipper } from './youtube/skipper.ts';
 
 let enabled = false; // until settings are read
 let signedIn = false;
+let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
-chrome.storage.local.get(['enabled', 'signedIn']).then(s => {
+chrome.storage.local.get(['enabled', 'signedIn', 'saving']).then(s => {
   enabled = s.enabled !== false;
   signedIn = s.signedIn === true;
+  saving = s.saving !== false;
   attached?.skipper.check();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.enabled) enabled = changes.enabled.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
+  if (changes.saving) saving = changes.saving.newValue !== false;
   attached?.skipper.check();
 });
 
@@ -37,7 +40,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn, onAd: sendAd, now: Date.now }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: sendAd, now: Date.now }),
   };
 }
 attach();
