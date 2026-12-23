@@ -61,6 +61,35 @@ test('search and topic filter narrow the list', async () => {
   await page.getByRole('button', { name: 'Fashion' }).click(); // pressing it again shows everything
   assert.equal((await cards()).length, 2);
 });
+test('company pictures are offered, shown, remembered and turned off again', async () => {
+  let visits = 0;
+  const picture = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"/>';
+  await b.context.route('https://acme.example/**', r => {
+    if (r.request().url().endsWith('.svg')) return r.fulfill({ contentType: 'image/svg+xml', body: picture });
+    if (new URL(r.request().url()).pathname !== '/') return r.fulfill({ status: 404 });
+    visits++;
+    assert.equal(r.request().headers().cookie, undefined);
+    return r.fulfill({ contentType: 'text/html', body: '<head><meta property="og:image" content="/gone.png"><meta name="twitter:image" content="/hero.svg"></head>' });
+  });
+  const photos = page.locator('.poster.photo');
+  assert.equal(visits, 0); // nothing is read before the person says yes
+  await page.getByRole('button', { name: 'Show pictures' }).click();
+  await photos.first().waitFor();
+  assert.deepEqual(await photos.locator('h2').allTextContents(), ['Acme Running Shoes']);
+  assert.equal(await photos.locator('img').getAttribute('src'), 'https://acme.example/hero.svg'); // the first one didn't load
+  assert.equal(await page.getByRole('button', { name: 'Show pictures' }).isVisible(), false);
+  await page.reload();
+  await tab('Everything else');
+  await photos.first().waitFor();
+  assert.equal(visits, 1);
+  await page.getByLabel('Account menu').click();
+  await page.getByRole('button', { name: 'Hide company pictures' }).click();
+  await photos.first().waitFor({ state: 'detached' });
+  await page.reload();
+  await tab('Everything else');
+  assert.equal(await photos.count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Show pictures' }).isVisible(), false); // it doesn't nag
+});
 test('Visit opens the saved link safely', async () => {
   const visit = page.locator('.ad', { hasText: 'Acme' }).getByRole('link', { name: 'Visit' });
   assert.equal(await visit.getAttribute('href'), 'https://acme.example/');

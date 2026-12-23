@@ -24,4 +24,9 @@ SkipStash does **not** record which videos or Shorts you watch. Matching ads to 
 Only you can read your stash through SkipStash; whoever owns the Firebase project can also see its data in the
 Firebase console. Pictures in My Ads load from wherever the advertiser or YouTube hosts them.
 
+**Company pictures** are off until you turn them on, and your browser asks you first. While they're on, opening My Ads
+makes your computer visit the web pages of your saved ads to find a picture, without cookies. Those companies can see that visit
+and your IP address, as with any website, but not who you are or that it came from a saved ad. SkipStash uses the permission for
+nothing else. The picture addresses are kept only on your computer, and turning pictures off removes them and the permission.
+
 You can delete single ads or all of them in My Ads, and your whole account at the bottom of Interests.

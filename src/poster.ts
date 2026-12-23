@@ -6,6 +6,37 @@ export const COLORS = [
   ['#ffc933', '#3d2a00'], ['#b9e58a', '#1c3a06'], ['#25407a', '#dbe7ff'], ['#ffb9cf', '#5a0f2c'],
 ];
 
+type Shown = { src: string; logo: boolean };
+const shown = new Map<string, Shown>(); // so redrawing the list doesn't flicker
+
+function put(box: HTMLElement, img: HTMLImageElement, logo: boolean) {
+  box.querySelector('img')?.remove();
+  box.classList.add('photo');
+  box.classList.toggle('logo', logo);
+  box.prepend(img);
+}
+const photo = (src: string) => el('img', { src, alt: '', referrerPolicy: 'no-referrer' });
+
+/** Shows a picture already found since the page opened. */
+export function showKnown(box: HTMLElement, link: string): boolean {
+  const known = shown.get(link);
+  if (known) put(box, photo(known.src), known.logo);
+  return known !== undefined;
+}
+
+/** Puts the company's picture at the top of a poster: the first one that loads. The color stays if none does. */
+export async function showPicture(box: HTMLElement, link: string, find: (link: string) => Promise<string[]>) {
+  for (const src of await find(link)) {
+    const img = photo(src);
+    if (!(await img.decode().then(() => true, () => false))) continue;
+    const { naturalWidth: w, naturalHeight: h } = img;
+    if (w < 32 || h < 32) continue; // a tracking dot, or too small to look good
+    const logo = w < 300 || h < 150;
+    shown.set(link, { src, logo });
+    return put(box, img, logo);
+  }
+}
+
 export function poster(title: string, from: string, image?: string): HTMLElement {
   let n = 0;
   for (const c of from.toLowerCase()) n = (n * 31 + c.codePointAt(0)!) >>> 0;

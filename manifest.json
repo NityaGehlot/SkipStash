@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SkipStash",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "Skips YouTube ads, including in Shorts, and stashes the ones worth seeing later.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
@@ -11,6 +11,7 @@
     "https://identitytoolkit.googleapis.com/*",
     "https://securetoken.googleapis.com/*"
   ],
+  "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
     { "matches": ["https://www.youtube.com/*"], "js": ["content.js"], "run_at": "document_start" },

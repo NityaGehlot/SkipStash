@@ -1,6 +1,6 @@
 {
   "name": "skipstash",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Skips YouTube ads, including in Shorts, and stashes the ones worth seeing later.",

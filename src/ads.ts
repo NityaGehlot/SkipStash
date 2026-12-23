@@ -1,5 +1,6 @@
 import { linkHost, matchAd } from './match.ts';
-import { poster } from './poster.ts';
+import { allowPictures, keepOnly, picturesFor, picturesOn, retryMissing, stopPictures } from './pictures.ts';
+import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
 import { $, accountMenu, ask, el, icon, linkToSite, openAccount, run, savingSwitch } from './ui.ts';
@@ -77,6 +78,10 @@ function card(entry: Entry): HTMLElement {
   });
   const bin = iconButton('trash', 'Delete', 'remove');
   const picture = poster(title, from || title, ad.image);
+  if (pictures && ad.link) {
+    picture.dataset.link = ad.link;
+    if (!showKnown(picture, ad.link)) nearby.observe(picture);
+  }
   favorite.style.setProperty('--fg', picture.style.getPropertyValue('--fg'));
 
   const seen = `Seen ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
@@ -89,6 +94,41 @@ function card(entry: Entry): HTMLElement {
   bin.onclick = () => remove(entry, tile);
   return tile;
 }
+
+let pictures = false;
+/** Looks for a company's picture only once its ad is about to be on screen. */
+const nearby = new IntersectionObserver(seen => {
+  for (const { isIntersecting, target } of seen) {
+    if (!isIntersecting) continue;
+    nearby.unobserve(target);
+    void showPicture(target as HTMLElement, (target as HTMLElement).dataset.link!, picturesFor);
+  }
+}, { rootMargin: '300px' });
+
+/** Offers company pictures until the person has said yes or no. The account menu can change it later. */
+async function showPictureChoice() {
+  const { showPictures } = await chrome.storage.local.get('showPictures');
+  $('pictures').textContent = pictures ? 'Hide company pictures' : 'Show company pictures';
+  $('pictures').hidden = entries.length === 0;
+  $('offer').hidden = pictures || showPictures === false || !entries.some(e => e.ad.link);
+}
+const turnOn = (button: HTMLElement) => act(button, async () => {
+  if (!(await allowPictures())) return 'Your browser didn’t allow it, so ads keep their colors.';
+  pictures = true;
+  show();
+  await showPictureChoice();
+});
+$('allow').onclick = () => turnOn($('allow'));
+$('notNow').onclick = () => act($('notNow'), async () => {
+  await stopPictures();
+  await showPictureChoice();
+  return 'You can turn pictures on later from your account button.';
+});
+$('pictures').onclick = () => {
+  $<HTMLDetailsElement>('menu').open = false;
+  if (!pictures) return void turnOn($('pictures'));
+  void act($('pictures'), async () => { await stopPictures(); pictures = false; show(); await showPictureChoice(); });
+};
 
 const inTab = (t: Tab) => entries.filter(e => (t === 'favorites' ? e.ad.favorite : e.forYou === (t === 'forYou')));
 
@@ -119,6 +159,7 @@ function showTopics(here: Entry[]) {
 }
 
 function show() {
+  nearby.disconnect();
   $('stash').hidden = $('deleteAll').hidden = entries.length === 0;
   const here = inTab(tab);
   showTabs();
@@ -138,7 +179,10 @@ async function load() {
   const { waiting } = await ask<{ waiting: number }>({ type: 'sendWaiting' }); // anything seen while offline
   const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);
   entries = ads.map(ad => ({ ad, ...matchAd(ad, prefs) }));
+  pictures = await picturesOn();
+  if (pictures) await keepOnly(new Set(ads.flatMap(a => a.link ?? [])));
   show();
+  await showPictureChoice();
   if (waiting) throw new Error(`${waiting} skipped ${waiting === 1 ? 'ad is' : 'ads are'} still waiting to be saved. Press Refresh to try again.`);
 }
 
@@ -151,6 +195,7 @@ $('refresh').onclick = async () => {
   $('refresh').classList.add('busy');
   await act($('refresh'), async () => {
     const before = new Set(entries.map(e => e.ad.id));
+    await retryMissing();
     await load();
     const added = entries.filter(e => !before.has(e.ad.id)).length;
     return added ? `${added} new ${added === 1 ? 'ad' : 'ads'}` : 'You’re up to date';
@@ -167,7 +212,7 @@ $('report').onclick = () => {
 $('deleteAll').onclick = () => {
   if (!confirm('Delete every saved ad? This can’t be undone.')) return;
   $<HTMLDetailsElement>('menu').open = false;
-  void act($('deleteAll'), async () => { await ask({ type: 'deleteAll' }); entries = []; show(); });
+  void act($('deleteAll'), async () => { await ask({ type: 'deleteAll' }); entries = []; await keepOnly(new Set()); show(); await showPictureChoice(); });
 };
 
 linkToSite();

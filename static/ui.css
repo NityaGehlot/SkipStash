@@ -193,6 +193,18 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .foot:has(details[open]) { position: static; align-items: flex-start; }
 .finish { display: flex; align-items: center; gap: 12px; }
 .step { color: var(--green); font-weight: 650; margin-bottom: 8px; }
+/* Company pictures: the whole picture on top, the headline on a plain strip below it */
+.offer { display: flex; align-items: center; gap: 10px; margin-top: 24px; padding: 18px 20px 18px 24px; border-radius: 22px; background: var(--wash); }
+.offer > div { flex: 1; } .offer .hint { max-width: 74ch; margin-top: 2px; }
+.offer > button { flex: none; } .offer #notNow { background: none; }
+#list .poster { aspect-ratio: 4 / 3; }
+.poster.photo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); pointer-events: none; }
+.poster.photo { position: relative; padding: 0; justify-content: flex-start; background: var(--wash); color: var(--ink); }
+.poster.photo img { width: 100%; height: auto; aspect-ratio: 1.9; flex: none; margin: 0; border-radius: 0; object-fit: cover; animation: appear .3s; }
+.poster.logo img { object-fit: contain; padding: 9% 20%; }
+.poster.photo h2 { margin: auto 0; padding: 0 16px; font-size: 6.6cqi; line-height: 1.12; font-stretch: 100%; letter-spacing: 0; -webkit-line-clamp: 2; }
+.poster.photo + .star { background: #fff; color: #15231b; box-shadow: 0 1px 6px #0003; }
+@keyframes appear { from { opacity: 0; } }
 /* My Ads filter */
 .filter { display: flex; align-items: center; gap: 16px; }
 .filter > span { color: var(--soft); font-weight: 600; flex: none; }
@@ -231,6 +243,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 }
 @media (min-width: 621px) and (max-width: 1100px) { .page { padding-inline: 32px; } .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 620px) {
+  .offer { flex-wrap: wrap; } .offer > div { flex-basis: 100%; }
   .pair { grid-template-columns: 1fr; } .filter { flex-direction: column; align-items: flex-start; gap: 8px; }
   .tiles:has(:checked) label:has(:checked) { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--green); }
   .tiles { grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 24px; } .tiles label { min-height: 116px; padding: 12px 14px; font-size: 17px; } .tiles img { width: 74px; height: 74px; right: 10px; } .tiles input { top: 10px; left: 10px; width: 26px; height: 26px; }

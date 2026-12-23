@@ -95,7 +95,7 @@ async function closeAccount(uid: string) {
   try {
     await queue.clear(uid);
     await cloud!.deleteAccount();
-    await chrome.storage.local.remove('prefs');
+    await chrome.storage.local.remove(['prefs', 'pictures']);
   } finally {
     closing = false;
   }
@@ -145,7 +145,7 @@ async function answer(msg: any): Promise<object> {
   // A tab opened under another account must not change this one.
   if (msg.uid !== undefined && msg.uid !== uid) throw { code: 'account-changed' };
   switch (msg.type) {
-    case 'signOut': await cloud.signOut(); await setSignedIn(false); return {};
+    case 'signOut': await cloud.signOut(); await chrome.storage.local.remove('pictures'); await setSignedIn(false); return {};
     case 'restoreAd': await cloud.restoreAd(uid, msg.ad as SavedAd); return {};
     case 'listAds': return { ads: await cloud.listAds(uid) };
     case 'setFavorite': await cloud.setFavorite(uid, String(msg.id), msg.favorite === true); return {};

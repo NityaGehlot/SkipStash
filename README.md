@@ -38,7 +38,9 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
    before their details load.
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
-**For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Refresh** brings in ads
+**For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Show pictures** puts a picture from
+each company's website on its ads instead of a color. Your browser asks first, because SkipStash has to read those websites, and you
+can turn it off again from your account button. **Refresh** brings in ads
 skipped since you opened the page. Your account button, at the top right, has **Sign out**.
 If ads stop being saved, **Copy problem report** in the same place gives you details to paste into a bug report.
 Change what counts as a match under **Interests** at any time.
@@ -80,6 +82,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 |---|---|
 | `src/youtube/selectors.ts` | How SkipStash recognizes ads on YouTube's page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
+| `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
 | `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
 | `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |

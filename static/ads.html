@@ -18,7 +18,7 @@
         <button id="theme" type="button" class="round" aria-label="Dark mode" title="Dark mode"><svg class="icon" data-icon="moon"></svg></button>
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
-          <div><p id="who"></p><button id="report">Copy problem report</button><button id="deleteAll" class="danger" hidden>Delete all ads</button><button id="signOut">Sign out</button></div>
+          <div><p id="who"></p><button id="pictures" hidden>Show company pictures</button><button id="report">Copy problem report</button><button id="deleteAll" class="danger" hidden>Delete all ads</button><button id="signOut">Sign out</button></div>
         </details>
       </nav>
     </header>
@@ -45,6 +45,13 @@
       <div id="filter" class="filter" hidden>
         <span id="filterName">Filter by topic</span>
         <div id="topics" class="chips" role="group" aria-labelledby="filterName"></div>
+      </div>
+      <div id="offer" class="offer" hidden>
+        <div>
+          <h2>See each company’s picture</h2>
+          <p class="hint">SkipStash can show a picture from the company’s website instead of a color. Your browser will ask to let it read other websites. It only uses that to get pictures for your saved ads.</p>
+        </div>
+        <button id="allow" class="primary">Show pictures</button><button id="notNow">Not now</button>
       </div>
       <div id="list"></div>
     </div>

@@ -14,7 +14,7 @@ for (const dir of [dist, site]) {
 cpSync('static', dist, { recursive: true });
 const manifest = JSON.parse(readFileSync('manifest.json', 'utf8'));
 if (emulator) {
-  manifest.host_permissions.push('http://127.0.0.1/*');
+  manifest.host_permissions.push('http://127.0.0.1/*', 'https://*/*'); // tests can't press the browser's own permission question
   manifest.content_scripts[1].matches = ['http://127.0.0.1/SkipStash/*'];
 }
 writeFileSync(`${dist}/manifest.json`, JSON.stringify(manifest, null, 2));
