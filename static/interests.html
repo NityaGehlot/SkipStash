@@ -13,11 +13,12 @@
       <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
       <nav><a class="button" href="ads.html">My Ads</a></nav>
     </header>
-    <p id="signedOut" class="panel" hidden>Sign in from the SkipStash button in your browser’s toolbar first.</p>
+    <p id="signedOut" class="panel" hidden><a href="account.html">Create an account</a> or <a href="account.html?signin">sign in</a> to choose your interests.</p>
     <div id="signedIn" hidden>
       <p id="loading" class="note" role="status"></p>
       <form id="form" class="panel" hidden>
-        <h1>Your interests</h1>
+        <p id="step" class="step" hidden>Step 2 of 2</p>
+        <h1 id="title">Your interests</h1>
         <p class="hint">Matching ads go under “For you”. Everything else is kept too, in its own tab.</p>
         <fieldset id="topics" aria-label="Topics"></fieldset>
         <div class="field">
@@ -30,7 +31,7 @@
           <p class="hint">One per line. Their ads are still skipped, but never stashed.</p>
           <textarea id="blocked"></textarea>
         </div>
-        <div class="field"><button id="save" class="primary">Save interests</button></div>
+        <div class="field"><button id="save" class="primary">Save interests</button> <a id="later" class="button" href="ads.html" hidden>Skip for now</a></div>
         <p id="saved" class="note" role="status"></p>
       </form>
       <form id="closeForm" class="panel">

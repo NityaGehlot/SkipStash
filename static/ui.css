@@ -39,7 +39,6 @@ input:not([type=checkbox]), textarea, select {
 [role=switch][aria-checked=true] { background: var(--main); }
 [role=switch][aria-checked=true]::before { transform: translateX(22px); }
 .popup section { background: var(--card); border-radius: 12px; padding: 14px; margin-top: 12px; }
-.popup form { display: grid; gap: 6px; }
 .row { display: flex; gap: 8px; margin-top: 8px; }
 .row > * { flex: 1 1 auto; white-space: nowrap; }
 .email { overflow-wrap: anywhere; color: var(--soft); }
@@ -50,6 +49,9 @@ input:not([type=checkbox]), textarea, select {
 .page > header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
 .page nav { display: flex; gap: 8px; }
 .narrow { max-width: 680px; }
+.slim { max-width: 440px; }
+.wide { width: 100%; }
+.step { margin: 0 0 4px; color: var(--main); font-weight: 700; }
 .panel { background: var(--card); border-radius: 14px; padding: 22px; margin-bottom: 18px; }
 .panel h1, .panel h2 { font-size: 22px; }
 .panel textarea { min-height: 84px; }

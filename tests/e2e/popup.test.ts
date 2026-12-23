@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ask, openBrowser, signUp } from './browser.ts';
+import { ask, newTab, openBrowser, signUp } from './browser.ts';
 
 let b: Awaited<ReturnType<typeof openBrowser>>;
 let email = '';
@@ -16,14 +16,19 @@ test('the switch works signed out and is remembered', async () => {
   await popup.locator('[role=switch][aria-checked=false]').waitFor();
   await sw.click();
 });
-test('a new account goes straight to Interests', async () => {
-  ({ email } = await signUp(b.open));
-  let page;
-  for (let i = 0; i < 40 && !page; i++) {
-    await new Promise(r => setTimeout(r, 100));
-    page = b.context.pages().find(p => p.url().endsWith('interests.html'));
-  }
-  await page!.getByRole('heading', { name: 'Your interests' }).waitFor();
+test('a new account is walked through interests to My Ads', async () => {
+  const { page, email: made } = await signUp(b.open);
+  email = made;
+  assert.equal(await page.getByRole('button', { name: 'Delete account' }).count(), 0);
+  await page.getByLabel('Tech', { exact: true }).check();
+  await page.getByRole('button', { name: 'Save and see my ads' }).click();
+  await page.getByText('Nothing here yet').waitFor();
+  assert.deepEqual((await ask(page, { type: 'getPrefs' })).prefs.topics, ['tech']);
+});
+test('signed in, the popup opens My Ads and Interests in new tabs', async () => {
+  const popup = await b.open('popup.html');
+  await (await newTab(b.context, () => popup.getByRole('link', { name: 'My Ads' }).click())).getByRole('heading', { name: 'My Ads' }).waitFor();
+  await (await newTab(b.context, () => popup.getByRole('link', { name: 'Interests' }).click())).getByRole('heading', { name: 'Your interests' }).waitFor();
 });
 test('interests survive a reload', async () => {
   const page = await b.open('interests.html');
@@ -41,16 +46,27 @@ test('interests survive a reload', async () => {
 test('signing out, a wrong password, a reset email, and signing back in', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('button', { name: 'Sign out' }).click();
-  await popup.getByLabel('Email').fill(email);
-  await popup.getByLabel('Password').fill('wrong-one');
-  await popup.getByRole('button', { name: 'Sign in' }).click();
-  await popup.getByText('don’t match an account').waitFor();
-  await popup.getByRole('button', { name: 'Forgot password' }).click();
-  await popup.getByText('password reset link').waitFor();
-  await popup.getByLabel('Password').fill('secret123');
-  await popup.getByRole('button', { name: 'Sign in' }).click();
-  await popup.getByText(email).waitFor();
-  assert.deepEqual((await ask(popup, { type: 'getPrefs' })).prefs.topics, ['tech']);
+  const page = await newTab(b.context, () => popup.getByRole('link', { name: 'Sign in' }).click());
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('wrong-one');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByText('don’t match an account').waitFor();
+  await page.getByRole('button', { name: 'Forgot password' }).click();
+  await page.getByText('password reset link').waitFor();
+  await page.getByLabel('Password').fill('secret123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('heading', { name: 'My Ads' }).waitFor();
+  assert.equal((await ask(page, { type: 'status' })).email, email);
+});
+test('the account page switches between signing up and signing in, and is skipped when signed in', async () => {
+  const page = await b.open('account.html');
+  await page.getByRole('heading', { name: 'My Ads' }).waitFor();
+  await ask(page, { type: 'signOut' });
+  await page.getByRole('link', { name: 'Create account' }).click();
+  await page.getByRole('heading', { name: 'Create your account' }).waitFor();
+  await page.getByRole('link', { name: 'Sign in' }).click();
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  await ask(page, { type: 'signIn', email, password: 'secret123' });
 });
 test('deleting the account needs the password and removes the login', async () => {
   const page = await b.open('interests.html');

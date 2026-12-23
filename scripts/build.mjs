@@ -16,7 +16,7 @@ writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 2));
 
 const common = { bundle: true, outdir: out, target: 'chrome111', define: { __EMULATOR__: String(emulator) }, legalComments: 'none', logLevel: 'info' };
 const builds = [
-  await context({ ...common, format: 'iife', entryPoints: ['content', 'popup', 'interests', 'ads'].map(n => `src/${n}.ts`) }),
+  await context({ ...common, format: 'iife', entryPoints: ['content', 'popup', 'account', 'interests', 'ads'].map(n => `src/${n}.ts`) }),
   await context({ ...common, format: 'esm', entryPoints: ['src/background.ts'] }),
 ];
 await Promise.all(builds.map(b => b.rebuild()));

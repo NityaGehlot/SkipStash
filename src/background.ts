@@ -50,8 +50,8 @@ async function answer(msg: any): Promise<object> {
   const email = String(msg.email ?? '').trim();
   const password = String(msg.password ?? '');
   switch (msg.type) {
-    case 'signUp': await cloud.signUp(email, password); return {};
-    case 'signIn': await cloud.signIn(email, password); return {};
+    case 'signUp': await cloud.signUp(email, password); await setSignedIn(true); return {};
+    case 'signIn': await cloud.signIn(email, password); await setSignedIn(true); return {};
     case 'resetPassword': await cloud.resetPassword(email); return {};
   }
 

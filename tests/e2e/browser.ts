@@ -15,13 +15,24 @@ export async function openBrowser() {
   return { context, worker, base, open };
 }
 
+/** Presses something that opens a new tab, and returns that tab. */
+export async function newTab(context: BrowserContext, press: () => Promise<unknown>): Promise<Page> {
+  const [page] = await Promise.all([context.waitForEvent('page'), press()]);
+  await page.waitForLoadState();
+  return page;
+}
+
+/** Creates an account the way a person would: from the popup, then in the tab it opens. */
 export async function signUp(open: (n: string) => Promise<Page>, email = `u${Date.now()}${Math.random().toString(36).slice(2)}@example.com`) {
   const popup = await open('popup.html');
-  await popup.getByLabel('Email').fill(email);
-  await popup.getByLabel('Password').fill('secret123');
-  await popup.getByRole('button', { name: 'Create account' }).click();
+  const page = await newTab(popup.context(), () => popup.getByRole('link', { name: 'Create account' }).click());
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password').fill('secret123');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await page.getByRole('heading', { name: 'What are you into?' }).waitFor();
+  await popup.reload();
   await popup.getByText(email).waitFor();
-  return { popup, email };
+  return { popup, page, email };
 }
 
 /** Asks the background worker something, as one of our own pages would. */

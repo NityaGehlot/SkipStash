@@ -84,7 +84,8 @@ $('deleteAll').onclick = () => {
 void run(null, $('note'), async () => {
   try {
     if ((await openAccount()).email === null) {
-      $('empty').textContent = 'Sign in to see your stash. Use the SkipStash button in your browser’s toolbar.';
+      $('empty').hidden = true;
+      $('signedOut').hidden = false;
       return;
     }
     const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);

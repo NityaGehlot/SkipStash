@@ -23,20 +23,19 @@ A browser extension that skips YouTube ads for you, and stashes the ones worth s
 **To update**, download it again, replace the folder with the new one, and press the reload arrow on SkipStash in
 the extensions page.
 
-Skipping works right away. Stashing ads needs accounts to be [turned on](#turn-on-accounts) by whoever runs this project.
+Skipping works right away, with no account.
 
-## Turn on accounts
+## Save the ads you skip
 
-Accounts and stashed ads live in a Firebase project that you own. The free Spark plan is enough to start.
+Press the SkipStash button in your browser's toolbar (it may be under the puzzle-piece icon), then:
 
-1. In the [Firebase console](https://console.firebase.google.com), create a project.
-2. **Authentication** > Get started > Sign-in method > turn on **Email/Password**.
-3. **Firestore Database** > Create database (production mode).
-4. In Firestore's **Rules** tab, paste in everything from [`firestore.rules`](firestore.rules) and press **Publish**.
-   This is what keeps each person's stash private, so don't skip it.
-5. **Project settings** > Your apps > add a **Web app**, and copy the settings it shows into
-   [`src/firebaseConfig.ts`](src/firebaseConfig.ts). They are safe to commit.
-6. Push the change to `main`. The download above rebuilds itself in a few minutes, now with accounts.
+1. **Create account** opens a new tab. Enter an email and password.
+2. Pick what you're into: topics, your own keywords, and any advertisers to leave out.
+3. Watch YouTube as usual. Skipped ads are saved from now on.
+
+To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
+**For you**, the rest are under **Everything else**, and you can favorite, search, visit or delete any of them.
+Change what counts as a match under **Interests** at any time. Sign in on another computer to see the same ads there.
 
 ## Change the code
 
@@ -74,7 +73,9 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/topics.ts` | The interests and the words behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
-| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML and CSS are in `static`) |
+| `src/popup.ts`, `src/account.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML and CSS are in `static`) |
+
+Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
 
 ### If ads stop being skipped or saved
 

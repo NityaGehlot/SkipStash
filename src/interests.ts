@@ -7,6 +7,15 @@ const blocked = $<HTMLTextAreaElement>('blocked');
 const boxes = TOPICS.map(t => el('input', { type: 'checkbox', value: t.id }));
 $('topics').append(...TOPICS.map((t, i) => el('label', {}, boxes[i], t.label)));
 
+// Straight after creating an account, this page is the second and last step.
+const welcome = new URLSearchParams(location.search).has('welcome');
+$('step').hidden = $('later').hidden = !welcome;
+$('closeForm').hidden = welcome;
+if (welcome) {
+  $('title').textContent = 'What are you into?';
+  $('save').textContent = 'Save and see my ads';
+}
+
 let deleting = false;
 
 const lines = (text: string) => text.split(/[\n,]/);
@@ -23,6 +32,7 @@ $('form').onsubmit = e => {
   void run($('save'), $('saved'), async () => {
     const prefs = { topics: boxes.filter(b => b.checked).map(b => b.value), keywords: lines(keywords.value), blocked: lines(blocked.value) };
     await ask({ type: 'setPrefs', prefs });
+    if (welcome) return location.assign('ads.html');
     return 'Saved';
   });
 };

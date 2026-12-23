@@ -15,19 +15,10 @@
   <p id="state" class="hint"></p>
 
   <section id="signedOut" hidden>
-    <form id="form">
-      <strong>Keep the ads worth seeing</strong>
-      <p class="hint">With an account, skipped ads are stashed for later.</p>
-      <label for="email">Email</label>
-      <input id="email" type="email" autocomplete="username" required>
-      <label for="password">Password</label>
-      <input id="password" type="password" autocomplete="current-password" minlength="6" required>
-      <div class="row">
-        <button id="signIn" class="primary">Sign in</button>
-        <button id="signUp" type="button">Create account</button>
-      </div>
-    </form>
-    <button id="forgot" class="plain">Forgot password</button>
+    <strong>Keep the ads worth seeing</strong>
+    <p class="hint">Create a free account, and skipped ads are saved for you to look at later.</p>
+    <a class="button primary wide" href="account.html" target="_blank">Create account</a>
+    <p class="note">Already have one? <a href="account.html?signin" target="_blank">Sign in</a></p>
   </section>
 
   <section id="signedIn" hidden>
@@ -39,7 +30,6 @@
     <button id="signOut" class="plain">Sign out</button>
   </section>
 
-  <section id="unconfigured" hidden>Skipping works. To stash ads, accounts need to be turned on first: see “Turn on accounts” in the README.</section>
   <p id="note" class="note" role="status"></p>
   <script src="popup.js"></script>
 </body>
