@@ -1,0 +1,41 @@
+// Runs on youtube.com: finds the player and skips its ads.
+import type { CapturedAd } from './types.ts';
+import { PLAYER } from './youtube/selectors.ts';
+import { createSkipper } from './youtube/skipper.ts';
+
+let enabled = false; // until settings are read
+let signedIn = false;
+let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
+
+chrome.storage.local.get(['enabled', 'signedIn']).then(s => {
+  enabled = s.enabled !== false;
+  signedIn = s.signedIn === true;
+  attached?.skipper.check();
+});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local') return;
+  if (changes.enabled) enabled = changes.enabled.newValue !== false;
+  if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
+  attached?.skipper.check();
+});
+
+function sendAd(ad: CapturedAd) {
+  try {
+    chrome.runtime.sendMessage({ type: 'ad', ad }).catch(() => undefined);
+  } catch {
+    // The extension was updated while this tab was open; saving resumes after a reload.
+  }
+}
+
+// YouTube swaps pages without reloading, so keep checking that we hold the current player.
+function attach() {
+  const player = document.querySelector<HTMLElement>(PLAYER);
+  if (player === (attached?.player ?? null)) return;
+  attached?.skipper.stop();
+  attached = player && {
+    player,
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn, onAd: sendAd, now: Date.now }),
+  };
+}
+attach();
+setInterval(attach, 500);
