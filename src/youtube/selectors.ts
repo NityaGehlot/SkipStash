@@ -1,0 +1,23 @@
+// Everything SkipStash knows about how YouTube's page is built lives here.
+// If skipping or saving stops working after a YouTube update, this is the file to fix:
+// right-click the thing on a playing ad, choose Inspect, and add its class name to the matching list.
+
+export const PLAYER = '#movie_player';
+export const VIDEO = 'video';
+
+/** The player has one of these classes while an ad is playing. */
+export const AD_PLAYING_CLASSES = ['ad-showing', 'ad-interrupting'];
+
+export const SKIP_BUTTON = ['.ytp-skip-ad-button', '.ytp-ad-skip-button-modern', '.ytp-ad-skip-button'].join(',');
+
+export const ADVERTISER = ['.ytp-ad-avatar-lockup-card__advertiser-name', '.ytp-ad-advertiser-name'];
+export const TITLE = ['.ytp-ad-avatar-lockup-card__headline', '.ytp-flyout-cta-headline', '.ytp-ad-overlay-title'];
+export const IMAGE = ['.ytp-ad-avatar__image', '.ytp-ad-avatar img', '.ytp-flyout-cta-icon', '.ytp-ad-overlay-image img'];
+/** Buttons or text that show or point to the advertiser's site. */
+export const LINK = [
+  '.ytp-visit-advertiser-link',
+  '.ytp-ad-visit-advertiser-button',
+  '.ytp-ad-avatar-lockup-card__description',
+  '.ytp-flyout-cta-description',
+  '.ytp-ad-overlay-link',
+];
