@@ -1,7 +1,6 @@
 node_modules/
 dist/
 dist-test/
-dist-try/
 *.log
 .DS_Store
 .superpowers/

@@ -36,3 +36,14 @@ test('cutting a long title never leaves half an emoji', () => {
   const title = readAd(player(`<div class="ytp-ad-avatar-lockup-card__headline">${'x'.repeat(199)}😀😀</div>`), 5)!.title!;
   assert.equal(title, 'x'.repeat(199));
 });
+test('reads the full-screen closing card', () => {
+  const c = 'ytp-video-interstitial-buttoned-centered-layout__content__lockup__';
+  const ad = readAd(player(`<div class="ytp-video-interstitial-buttoned-centered-layout"><div class="${c}avatar-container"><img src="https://yt3.ggpht.com/m.png"></div>
+    <div class="${c}headline-container"><span>First Month of Ultimate: $3</span></div>
+    <div class="${c}details-line-container"><div><span>4.5</span><span>marvelcomicsapp.com</span></div></div>
+    <button>Visit site</button></div>`), 5);
+  assert.deepEqual(ad, { title: 'First Month of Ultimate: $3', image: 'https://yt3.ggpht.com/m.png', link: 'https://marvelcomicsapp.com/', seenAt: 5 });
+});
+test('never reads the title of the video being watched', () => {
+  assert.equal(readAd(player('<div class="ytp-title"><a class="ytp-title-link" href="https://www.youtube.com/watch?v=SECRET">example.com</a></div>'), 5), null);
+});

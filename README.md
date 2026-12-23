@@ -38,6 +38,7 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
 **For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Refresh** brings in ads
 skipped since you opened the page. Your account button, at the top right, has **Sign out**.
+If ads stop being saved, **Copy problem report** in the same place gives you details to paste into a bug report.
 Change what counts as a match under **Interests** at any time.
 
 The **Save skipped ads** switch, in the SkipStash button's menu and at the top of **My Ads**, turns saving off and on whenever

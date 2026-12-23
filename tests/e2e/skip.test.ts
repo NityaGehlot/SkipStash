@@ -83,6 +83,22 @@ test('a closing card that ignores Skip is passed by reloading the video where it
   assert.equal((await state(mid)).muted, false);
 });
 
+test('an ad that could not be read shows up in the problem report, without its words', async () => {
+  const page = await fakeYouTube(b.context, [{ title: '', site: '' }]);
+  await page.waitForFunction(() => (window as any).log.includes('video'));
+  const mine = await b.open('ads.html');
+  let report = '';
+  for (let i = 0; i < 40 && !report.includes('unread'); i++) { await mine.waitForTimeout(100); report = (await ask(mine, { type: 'report' })).report; }
+  assert.match(report, /unread/);
+  assert.match(report, /ytp-visit-advertiser-link/);
+  assert.match(report, /saved/);
+  assert.ok(!/Acme|Bolt|SECRETVIDEO|@/.test(report), report);
+  await b.context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await mine.getByLabel('Account menu').click();
+  await mine.getByRole('button', { name: 'Copy problem report' }).click();
+  await mine.getByText('Copied').waitFor();
+});
+
 test('switched off, ads play normally', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('switch', { name: 'Skip ads' }).click();

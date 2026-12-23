@@ -13,6 +13,9 @@
 The sign-up page (hosted on GitHub Pages) passes your login to the extension and keeps nothing itself. If you let your
 browser save your password, that is between you and your browser. While saving is off, ad details aren't read.
 
+For problem reports, SkipStash keeps on your computer what became of the last 20 ads (such as saved or failed) and the names
+of the page parts it couldn't read, never an ad's words or your videos. It is only shared if you copy it from My Ads and send it.
+
 Ads waiting to be saved, and a copy of your interests, are also kept on your computer.
 
 SkipStash does **not** record which videos you watch. Matching ads to interests happens on your computer.

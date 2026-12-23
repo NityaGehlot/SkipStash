@@ -1,5 +1,5 @@
 import type { CapturedAd } from '../types.ts';
-import { readAd } from './readAd.ts';
+import { adParts, readAd } from './readAd.ts';
 import { AD_PLAYING_CLASSES, SKIP_BUTTON, SKIP_WORDS, VIDEO } from './selectors.ts';
 
 const CHECK_EVERY = 250;
@@ -26,12 +26,14 @@ type Options = {
   /** Whether to read ad details (only when signed in). */
   collect: () => boolean;
   onAd: (ad: CapturedAd) => void;
+  /** An ad went by without its details being found. */
+  onUnread?: (parts: string[]) => void;
   now: () => number;
   /** Restarts the video to get past a closing card. Returns false if it can't. */
   restart?: () => boolean;
 };
 type Media = { src: string; duration: number };
-type Current = { media: Media; since: number; first: boolean; lastRead: string; read: boolean; clicked: boolean; pressedAt: number };
+type Current = { media: Media; since: number; first: boolean; lastRead: string; read: boolean; parts: string[]; clicked: boolean; pressedAt: number };
 
 /** Same thing playing? A length that has not loaded yet matches any. */
 const same = (a: Media | undefined, b: Media) =>
@@ -50,7 +52,7 @@ function findSkip(player: HTMLElement): HTMLElement | undefined {
   return known ?? [...player.querySelectorAll<HTMLElement>('button')].find(b => SKIP_WORDS.test(b.textContent?.trim() ?? '') && pressable(b));
 }
 
-export function createSkipper({ player, enabled, collect, onAd, now, restart = () => false }: Options) {
+export function createSkipper({ player, enabled, collect, onAd, now, onUnread, restart = () => false }: Options) {
   let sound: { video: HTMLVideoElement; wasMuted: boolean } | null = null;
   let current: Current | null = null;
   let reported = new Set<string>(); // during this ad break
@@ -68,9 +70,15 @@ export function createSkipper({ player, enabled, collect, onAd, now, restart = (
     sound = null;
   }
 
+  /** Moves on from an ad, mentioning it if it was never read. */
+  function leave() {
+    if (current?.parts.length) onUnread?.(current.parts);
+    current = null;
+  }
+
   function finish() {
     restoreSound();
-    current = null;
+    leave();
     jumpedAt = null;
     settling = false;
     reported = new Set();
@@ -93,8 +101,10 @@ export function createSkipper({ player, enabled, collect, onAd, now, restart = (
     const settled = complete && seen === c.lastRead && !reported.has(identity);
     c.lastRead = seen;
     if (!settled && now() - c.since < DETAILS_WAIT) return false;
-    c.read = true;
+    // With nothing found yet, skip anyway but keep looking: some ads only name themselves on their closing card.
+    c.parts = ad ? [] : [...new Set([...c.parts, ...adParts(player)])];
     if (ad && !reported.has(identity)) {
+      c.read = true;
       reported.add(identity);
       onAd(ad);
     }
@@ -138,7 +148,9 @@ export function createSkipper({ player, enabled, collect, onAd, now, restart = (
 
     if (same(theVideo, media)) return; // the ad has not loaded yet, or has already ended
     if (!current || !same(current.media, media)) {
-      current = { media, since: now(), first: current === null, lastRead: '', read: false, clicked: false, pressedAt: -Infinity };
+      const first = current === null;
+      leave();
+      current = { media, since: now(), first, lastRead: '', read: false, parts: [], clicked: false, pressedAt: -Infinity };
       detailsDone(current);
       return; // look twice before acting, in case the player is just switching back to the video
     }

@@ -6,6 +6,17 @@ import { SITE } from './site.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
 import type { CapturedAd, Preferences, SavedAd } from './types.ts';
 
+type Event = { at: string; what: 'saved' | 'unread' | 'left out' | 'failed'; why?: string; parts?: string[] };
+let noting: Promise<unknown> = Promise.resolve();
+/** Remembers, on this computer only, what became of recent ads, for the problem report. Never an ad's words. */
+function note(what: Event['what'], more: Partial<Event> = {}) {
+  noting = noting.then(async () => {
+    const { events = [] } = await chrome.storage.local.get('events') as { events?: Event[] };
+    await chrome.storage.local.set({ events: [...events, { at: new Date().toISOString(), what, ...more }].slice(-20) });
+  }).catch(() => undefined);
+}
+const reason = (e: unknown) => String((e as { code?: string })?.code ?? (e as Error)?.name ?? 'unknown');
+
 const cloud = connectCloud();
 const queue = createQueue(chrome.storage.local);
 let closing = false; // while an account is being deleted, save nothing
@@ -34,12 +45,21 @@ async function prefsFor(uid: string): Promise<Preferences> {
 async function sendWaiting(uid: string, known?: Preferences) {
   const prefs = known ?? (await prefsFor(uid));
   await queue.drain(uid, async ad => {
-    if (!closing && !isBlocked(ad, prefs.blocked)) await cloud!.saveAd(uid, ad);
+    if (closing) return;
+    if (isBlocked(ad, prefs.blocked)) return note('left out');
+    try {
+      await cloud!.saveAd(uid, ad);
+      note('saved');
+    } catch (e) {
+      note('failed', { why: reason(e) });
+      throw e;
+    }
   });
 }
 
 async function adSeen(ad: CapturedAd) {
   const user = await cloud?.user();
+  if (!user) note('failed', { why: 'signed-out' });
   if (!user || closing) return;
   const prefs = await prefsFor(user.uid);
   if (!prefs.saving) return; // perhaps just switched off on another computer
@@ -94,7 +114,12 @@ async function answer(msg: any): Promise<object> {
     case 'getPrefs': return { prefs: await cloud.getPrefs(uid) };
     case 'setPrefs': return changePrefs(uid, old => ({ ...cleanPrefs(msg.prefs), saving: old.saving }));
     case 'setSaving': return changePrefs(uid, old => ({ ...old, saving: msg.saving === true }));
-    case 'sendWaiting': await sendWaiting(uid); return {};
+    case 'sendWaiting': await sendWaiting(uid); return { waiting: await queue.count(uid) };
+    case 'report': {
+      await noting;
+      const { events = [], saving } = await chrome.storage.local.get(['events', 'saving']);
+      return { report: JSON.stringify({ version: chrome.runtime.getManifest().version, saving, waiting: await queue.count(uid), events }, null, 1) };
+    }
     case 'deleteAccount': await cloud.confirmPassword(password); await closeAccount(uid); return {};
     case 'deleteGoogleAccount': await cloud.confirmGoogle(String(msg.token)); await closeAccount(uid); return {};
   }
@@ -107,6 +132,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!sender.url?.startsWith('https://www.youtube.com/')) return;
     adSeen(msg.ad).catch(() => undefined).then(() => reply({ ok: true }));
     return true; // keeps the worker awake until the ad is saved
+  }
+  if (msg?.type === 'unread') {
+    if (sender.url?.startsWith('https://www.youtube.com/') && Array.isArray(msg.parts)) note('unread', { parts: msg.parts.slice(0, 80).map(String) });
+    return;
   }
   const fromSite = sender.url?.startsWith(SITE) && sender.frameId === 0;
   if (!fromSite && !sender.url?.startsWith(chrome.runtime.getURL(''))) return;

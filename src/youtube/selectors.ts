@@ -14,9 +14,12 @@ export const AD_PLAYING_CLASSES = ['ad-showing', 'ad-interrupting'];
 export const SKIP_WORDS = /^skip( ads?)?$/i;
 export const SKIP_BUTTON = ['.ytp-skip-ad-button', '.ytp-ad-skip-button-modern', '.ytp-ad-skip-button'].join(',');
 
+/** Any part of the full-screen card that can follow an ad. Its class names are long and change, so match a piece. */
+const CARD = '[class*="ytp-video-interstitial"]';
+
 export const ADVERTISER = ['.ytp-ad-avatar-lockup-card__advertiser-name', '.ytp-ad-advertiser-name'];
-export const TITLE = ['.ytp-ad-avatar-lockup-card__headline', '.ytp-flyout-cta-headline', '.ytp-ad-overlay-title'];
-export const IMAGE = ['.ytp-ad-avatar__image', '.ytp-ad-avatar img', '.ytp-flyout-cta-icon', '.ytp-ad-overlay-image img'];
+export const TITLE = ['.ytp-ad-avatar-lockup-card__headline', '.ytp-flyout-cta-headline', '.ytp-ad-overlay-title', `${CARD}[class*="headline"]`, '[class*="ytp-ad-"][class*="headline"]'];
+export const IMAGE = ['.ytp-ad-avatar__image', '.ytp-ad-avatar img', '.ytp-flyout-cta-icon', '.ytp-ad-overlay-image img', `${CARD} img`];
 /** Buttons or text that show or point to the advertiser's site. */
 export const LINK = [
   '.ytp-visit-advertiser-link',
@@ -24,4 +27,6 @@ export const LINK = [
   '.ytp-ad-avatar-lockup-card__description',
   '.ytp-flyout-cta-description',
   '.ytp-ad-overlay-link',
+  `${CARD}[class*="details"]`,
+  '[class*="ytp-ad-details-line"]',
 ];

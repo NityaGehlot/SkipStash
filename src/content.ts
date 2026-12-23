@@ -22,9 +22,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   attached?.skipper.check();
 });
 
-function sendAd(ad: CapturedAd) {
+function send(msg: object) {
   try {
-    chrome.runtime.sendMessage({ type: 'ad', ad }).catch(() => undefined);
+    chrome.runtime.sendMessage(msg).catch(() => undefined);
   } catch {
     // The extension was updated while this tab was open; saving resumes after a reload.
   }
@@ -43,7 +43,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: sendAd, now: Date.now, restart }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onUnread: parts => send({ type: 'unread', parts }), now: Date.now, restart }),
   };
 }
 attach();

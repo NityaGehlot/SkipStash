@@ -133,10 +133,11 @@ function show() {
 }
 
 async function load() {
-  await ask({ type: 'sendWaiting' }); // anything seen while offline
+  const { waiting } = await ask<{ waiting: number }>({ type: 'sendWaiting' }); // anything seen while offline
   const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);
   entries = ads.map(ad => ({ ad, ...matchAd(ad, prefs) }));
   show();
+  if (waiting) throw new Error(`${waiting} skipped ${waiting === 1 ? 'ad is' : 'ads are'} still waiting to be saved. Press Refresh to try again.`);
 }
 
 tabs.forEach(t => (t.onclick = () => { tab = t.dataset.tab as Tab; show(); }));
@@ -153,6 +154,13 @@ $('refresh').onclick = async () => {
     return added ? `${added} new ${added === 1 ? 'ad' : 'ads'}` : 'You’re up to date';
   });
   $('refresh').classList.remove('busy');
+};
+$('report').onclick = () => {
+  $<HTMLDetailsElement>('menu').open = false;
+  void act($('report'), async () => {
+    await navigator.clipboard.writeText((await ask<{ report: string }>({ type: 'report' })).report);
+    return 'Copied';
+  });
 };
 $('deleteAll').onclick = () => {
   if (!confirm('Delete every saved ad? This can’t be undone.')) return;

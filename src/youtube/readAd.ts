@@ -22,8 +22,11 @@ function link(player: Element): string | undefined {
   for (const s of LINK) {
     for (const el of player.querySelectorAll(s)) {
       const href = el.getAttribute('href') ?? el.querySelector('a[href]')?.getAttribute('href') ?? '';
-      const found = cleanLink(href) ?? cleanLink(el.textContent ?? '');
-      if (found && found.length <= 2000) return found;
+      // The address can have neighbors, such as a star rating, so try each piece before the whole.
+      for (const words of [href, ...[...el.querySelectorAll('*')].filter(e => !e.children.length).map(e => e.textContent), el.textContent]) {
+        const found = cleanLink(words ?? '');
+        if (found && found.length <= 2000) return found;
+      }
     }
   }
 }
@@ -33,4 +36,10 @@ export function readAd(player: Element, now: number): CapturedAd | null {
   const found = { advertiser: text(player, ADVERTISER), title: text(player, TITLE), image: image(player), link: link(player) };
   if (!found.advertiser && !found.title && !found.link) return null;
   return { ...Object.fromEntries(Object.entries(found).filter(([, v]) => v)), seenAt: now };
+}
+
+/** For problem reports: which parts of an ad were on screen, by class name only, never their words. */
+export function adParts(player: Element): string[] {
+  const names = new Set([...player.querySelectorAll('[class]')].flatMap(e => [...e.classList]));
+  return [...names].filter(n => /^ytp-.*(ad-|advertiser|interstitial|flyout)/.test(n)).sort().slice(0, 80);
 }

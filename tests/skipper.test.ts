@@ -10,7 +10,7 @@ const LINK = (t: string) => `<button class="ytp-visit-advertiser-link">${t.toLow
 const TITLE = (t: string) => HEADLINE(t) + LINK(t);
 const SKIP = '<button class="ytp-skip-ad-button">Skip</button>';
 
-function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean } = {}) {
+function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean; onUnread?: (names: string[]) => void } = {}) {
   const doc = new JSDOM('<div id="movie_player"><video></video><div id="overlay"></div></div>').window.document;
   const player = doc.querySelector<HTMLElement>('#movie_player')!;
   const overlay = doc.querySelector('#overlay')!;
@@ -208,5 +208,25 @@ test('a short video restarted before YouTube says the ad is over is not jumped',
   const s = setup({ restart: () => { Object.assign(s.media, { currentSrc: 'again', duration: 90, currentTime: 0 }); return true; } });
   s.startAd('ad1', TITLE('Acme')); s.tick(17);
   assert.equal(s.media.currentTime, 0);
+  s.skipper.stop();
+});
+
+run('an ad whose details only appear on its closing card is still saved', {}, s => {
+  s.startAd('ad1'); s.tick(6);
+  assert.equal(s.media.currentTime, 15);
+  s.overlay.innerHTML = TITLE('Marvel'); s.tick(2);
+  assert.deepEqual(s.ads.map(a => a.title), ['Marvel']);
+  s.tick(5);
+  assert.equal(s.ads.length, 1);
+});
+test('an ad that could not be read is reported by class names only', () => {
+  const missed: string[][] = [];
+  const s = setup({ onUnread: names => missed.push(names) });
+  s.startAd('ad1', '<div class="ytp-ad-new other"><b class="ytp-ad-name">Secret Co</b></div>'); s.tick(8);
+  assert.equal(missed.length, 0, 'still trying');
+  s.endAd(); s.tick();
+  assert.deepEqual(missed, [['ytp-ad-name', 'ytp-ad-new']]);
+  s.startAd('ad2', TITLE('Bolt')); s.tick(8); s.endAd(); s.tick();
+  assert.equal(missed.length, 1);
   s.skipper.stop();
 });

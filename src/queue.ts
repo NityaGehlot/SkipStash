@@ -32,6 +32,8 @@ export function createQueue(storage: Storage) {
 
     clear: (uid: string) => change(items => items.filter(i => i.uid !== uid)),
 
+    count: async (uid: string) => (await storing(load)).filter(i => i.uid === uid).length,
+
     /** Sends this account's waiting ads. Whatever fails stays for next time. */
     drain: (uid: string, save: (ad: CapturedAd) => Promise<unknown>) =>
       sending(async () => {
