@@ -84,7 +84,6 @@ test('signing out, a wrong password, a reset email, and signing back in', async 
   await page.getByText('password reset link').waitFor();
   await password.fill('secret123');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'See my ads' }).click();
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
   assert.equal((await ask(page, { type: 'status' })).email, email);
 });

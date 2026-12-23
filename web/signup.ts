@@ -63,9 +63,10 @@ $('form').onsubmit = e => {
   reveal(false); // password managers look for a hidden field
   void run($('submit'), note, async () => {
     await tell({ type: signingIn ? 'signIn' : 'signUp', ...login });
+    if (signingIn) return goOn('ads');
     offerToSave(login.email, login.password);
     // Stay on this page, because the save prompt disappears when the tab moves on.
-    finished(signingIn ? 'ads' : 'interests', 'If your browser offers to save your password, choose Save so you don’t have to remember it.');
+    finished('interests', 'If your browser offers to save your password, choose Save so you don’t have to remember it.');
   });
 };
 $('google').onclick = () =>
