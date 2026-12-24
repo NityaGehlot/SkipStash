@@ -2,7 +2,7 @@ import { toCsv } from './csv.ts';
 import { confirmDelete, explainPictures } from './dialog.ts';
 import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
 import type { SavedAd } from './types.ts';
-import { $, accountMenu, ask, backButton, el, linkToSite, openAccount, run, savingSwitch, signOut } from './ui.ts';
+import { $, accountMenu, ask, el, linkToSite, openAccount, run, savingSwitch, signOut } from './ui.ts';
 
 const note = $('note');
 let clearing: ReturnType<typeof setTimeout>;
@@ -71,7 +71,7 @@ function follow() {
 }
 links.forEach(a => (a.onclick = e => {
   e.preventDefault();
-  history.replaceState(null, '', a.hash); // not a new step, so Back leaves Settings instead of retracing its sections
+  history.replaceState(null, '', a.hash); // not a new step, so the browser's Back leaves Settings instead of retracing its sections
   sectionOf(a).scrollIntoView();
   pressed = true;
   mark(a);
@@ -100,7 +100,6 @@ $('withPassword').onsubmit = async e => {
   });
 };
 
-backButton();
 linkToSite();
 void run(null, note, async () => {
   const { email, hasPassword } = await openAccount(() => deleting);

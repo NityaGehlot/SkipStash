@@ -17,15 +17,6 @@ export async function openAccount(staying: () => boolean = () => false): Promise
   return status;
 }
 
-/** Back goes to the SkipStash page you came from, or to My Ads if there was none. */
-export function backButton() {
-  $('back').onclick = e => {
-    if (!(window as { navigation?: { canGoBack: boolean } }).navigation?.canGoBack) return;
-    e.preventDefault();
-    history.back();
-  };
-}
-
 /** Asks the background worker; throws a readable message if it fails. */
 export async function ask<T = object>(msg: object): Promise<T> {
   const r = await chrome.runtime.sendMessage(account ? { ...msg, uid: account } : msg);
@@ -38,7 +29,6 @@ export type Status = { configured: boolean; email: string | null; uid: string | 
 const ICONS: Record<string, string> = {
   refresh: 'M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7',
   gear: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
-  back: 'm15 5-7 7 7 7',
   skip: 'M5 5v14l10-7ZM19 5v14',
   look: 'M12 4a8 8 0 1 0 0 16ZM12 4a8 8 0 0 1 0 16',
   person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20c.6-3.5 3.4-5 7-5s6.4 1.5 7 5',

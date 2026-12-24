@@ -47,7 +47,7 @@ Change what counts as a match under **Interests** at any time.
 The **Save skipped ads** switch, in the SkipStash button's menu, at the top of **My Ads** and in **Settings**, turns saving off and on whenever
 you like. When it's off, ads are still skipped, including in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
-**My Ads**, **Interests** and **Settings** are at the top of every page. **Settings** has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
+**My Ads** and **Interests** are at the top of every page, with **Settings** (the gear) beside your account button. **Settings** has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
 or deleting your ads, and your account, including signing out.
 
 ## Change the code

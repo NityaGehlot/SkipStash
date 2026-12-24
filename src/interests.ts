@@ -2,7 +2,7 @@ import { COLORS } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
 import { tagInput } from './tags.ts';
-import { $, accountMenu, ask, backButton, el, goSignIn, openAccount, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, ask, el, goSignIn, openAccount, run, savingSwitch } from './ui.ts';
 
 const note = $('note');
 const keywords = tagInput($<HTMLInputElement>('keywords'), save);
@@ -24,8 +24,6 @@ $('topics').append(...TOPICS.map((t, i) => {
 // Straight after creating an account, this page is the second and last step.
 const welcome = new URLSearchParams(location.search).has('welcome');
 $('step').hidden = !welcome;
-$('back').hidden = welcome;
-backButton();
 if (welcome) $('title').textContent = 'What are you into?';
 
 let latest: Promise<boolean> = Promise.resolve(true);
