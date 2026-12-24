@@ -12,17 +12,21 @@
   <main class="page">
     <header>
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
-      <nav>
-        <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
-        <a id="toInterests" class="button" href="interests.html" hidden>Interests</a>
+      <nav class="main" id="main" aria-label="Main">
+        <a href="ads.html"><svg class="icon" data-icon="stash"></svg>My Ads</a>
+        <a href="interests.html"><svg class="icon" data-icon="heart"></svg>Interests</a>
+        <a href="settings.html" aria-current="page"><svg class="icon" data-icon="gear"></svg>Settings</a>
+      </nav>
+      <div class="tools">
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
           <div><p id="who"></p><button id="signOut">Sign out</button></div>
         </details>
-      </nav>
+      </div>
     </header>
     <div id="settings" class="settings">
       <aside>
+        <a id="back" class="button back" href="ads.html"><svg class="icon" data-icon="back"></svg>Back</a>
         <h1>Settings</h1>
         <nav id="sections" aria-label="Settings sections">
           <a href="#skipping"><svg class="icon" data-icon="skip"></svg>Skipping</a>
@@ -54,7 +58,7 @@
               <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
             </div>
             <div class="setting">
-              <div><h3>Company pictures</h3><p class="hint">Show a picture from each company’s website instead of a color. Your browser asks for permission first.</p></div>
+              <div><h3>Company pictures</h3><p class="hint">Show a picture from each company’s website instead of a color.</p></div>
               <button id="pictures" type="button" role="switch" aria-checked="false" aria-label="Company pictures" disabled></button>
             </div>
             <div class="setting">

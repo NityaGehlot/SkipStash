@@ -1,5 +1,6 @@
 import { linkHost, matchAd } from './match.ts';
-import { allowPictures, keepOnly, picturesFor, picturesOn, retryMissing, stopPictures } from './pictures.ts';
+import { keepOnly, picturesFor, picturesOn, retryMissing, stopPictures } from './pictures.ts';
+import { explainPictures } from './dialog.ts';
 import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
@@ -111,7 +112,7 @@ async function showPictureChoice() {
   $('offer').hidden = pictures || showPictures === false || !entries.some(e => e.ad.link);
 }
 $('allow').onclick = () => act($('allow'), async () => {
-  if (!(await allowPictures())) return 'Your browser didn’t allow it, so ads keep their colors.';
+  if ((await explainPictures()) === 'refused') return 'Your browser didn’t allow it, so ads keep their colors.';
 });
 $('notNow').onclick = () => act($('notNow'), async () => {
   await stopPictures();
@@ -199,7 +200,7 @@ void run(null, note, async () => {
     const { email } = await openAccount();
     if (email === null) return goSignIn();
     accountMenu(email, note);
-    $('heading').hidden = $('refresh').hidden = $('toInterests').hidden = false;
+    $('heading').hidden = $('refresh').hidden = false;
     await Promise.all([savingSwitch($('saving'), note), load()]);
   } catch (e) {
     $('empty').hidden = true;

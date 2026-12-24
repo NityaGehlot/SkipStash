@@ -12,15 +12,18 @@
   <main class="page">
     <header>
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
-      <nav>
-        <a id="toInterests" class="button" href="interests.html" hidden>Interests</a>
+      <nav class="main" id="main" aria-label="Main">
+        <a href="ads.html" aria-current="page"><svg class="icon" data-icon="stash"></svg>My Ads</a>
+        <a href="interests.html"><svg class="icon" data-icon="heart"></svg>Interests</a>
+        <a href="settings.html"><svg class="icon" data-icon="gear"></svg>Settings</a>
+      </nav>
+      <div class="tools">
         <button id="refresh" class="round" aria-label="Refresh" title="Refresh" hidden><svg class="icon" data-icon="refresh"></svg></button>
-        <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
           <div><p id="who"></p><button id="signOut">Sign out</button></div>
         </details>
-      </nav>
+      </div>
     </header>
     <div id="heading" class="heading" hidden>
       <h1>My Ads</h1>
@@ -49,7 +52,7 @@
       <div id="offer" class="offer" hidden>
         <div>
           <h2>See each company’s picture</h2>
-          <p class="hint">SkipStash can show a picture from the company’s website instead of a color. Your browser will ask to let it read other websites. It only uses that to get pictures for your saved ads.</p>
+          <p class="hint">SkipStash can show a picture from the company’s website instead of a color. You can turn it off again in Settings.</p>
         </div>
         <button id="allow" class="primary">Show pictures</button><button id="notNow">Not now</button>
       </div>

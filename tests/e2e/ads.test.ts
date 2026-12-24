@@ -74,8 +74,14 @@ test('company pictures are offered, shown, remembered and turned off again', asy
     return r.fulfill({ contentType: 'text/html', body: '<head><meta property="og:image" content="/gone.png"><meta name="twitter:image" content="/hero.svg"></head>' });
   });
   const photos = page.locator('.poster.photo');
+  const settings = await b.open('settings.html');
   assert.equal(visits, 0); // nothing is read before the person says yes
   await page.getByRole('button', { name: 'Show pictures' }).click();
+  await page.getByText('Never looks at the websites you visit').waitFor();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(await page.locator('.poster.photo').count(), 0); // nothing happens until Continue
+  await page.getByRole('button', { name: 'Show pictures' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
   await photos.first().waitFor();
   assert.deepEqual(await photos.locator('h2').allTextContents(), ['Acme Running Shoes']);
   assert.equal(await photos.locator('img').getAttribute('src'), 'https://acme.example/hero.svg'); // the first one didn't load
@@ -84,7 +90,6 @@ test('company pictures are offered, shown, remembered and turned off again', asy
   await tab('Everything else');
   await photos.first().waitFor();
   assert.equal(visits, 1);
-  const settings = await b.open('settings.html');
   await settings.locator('#pictures[aria-checked=true]').click();
   await photos.first().waitFor({ state: 'detached' });
   await page.reload();
@@ -135,14 +140,21 @@ test('favorite and delete are remembered', async () => {
 });
 test('Delete all asks first', async () => {
   const settings = await b.open('settings.html');
-  settings.once('dialog', d => d.dismiss());
-  await settings.getByRole('button', { name: 'Delete all ads' }).click();
+  const question = settings.getByRole('dialog', { name: 'Delete every saved ad?' });
+  const press = () => settings.locator('#deleteAll').click();
+  await press();
+  await question.getByRole('button', { name: 'Cancel' }).click();
+  await press();
+  await settings.keyboard.press('Enter'); // Cancel is the one ready to press
+  await press();
+  await settings.mouse.click(5, 5); // outside the box
+  await question.waitFor({ state: 'detached' });
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
   const [file] = await Promise.all([settings.waitForEvent('download'), settings.getByRole('button', { name: 'Download' }).click()]);
   assert.equal(file.suggestedFilename(), 'skipstash-ads.csv');
   await settings.getByText('Downloaded 2 ads').waitFor();
-  settings.once('dialog', d => d.accept());
-  await settings.getByRole('button', { name: 'Delete all ads' }).click();
+  await press();
+  await question.getByRole('button', { name: 'Delete all ads' }).click();
   await settings.getByText('All ads deleted').waitFor();
   await page.reload();
   await page.getByText('Nothing here yet').waitFor();

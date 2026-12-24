@@ -26,7 +26,7 @@
     <button id="refreshTabs" class="primary">Refresh YouTube</button>
   </div>
 
-  <section id="signedOut" hidden>
+  <section id="signedOut" class="card" hidden>
     <h2>Keep the ads worth seeing</h2>
     <p class="hint">With a free account, skipped video ads are saved for you to look at later.</p>
     <a class="button primary" data-site="" target="_blank">Create account</a>
@@ -34,12 +34,14 @@
   </section>
 
   <section id="signedIn" hidden>
-    <div class="setting">
+    <div class="setting card">
       <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
       <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
     </div>
-    <a class="button go" href="ads.html" target="_blank"><svg class="icon" data-icon="stash"></svg>My Ads<svg class="icon" data-icon="next"></svg></a>
-    <a class="button go" href="interests.html" target="_blank"><svg class="icon" data-icon="heart"></svg>Interests<svg class="icon" data-icon="next"></svg></a>
+    <div class="gos">
+    <a class="button go" href="ads.html" target="_blank"><svg class="icon" data-icon="stash"></svg>My Ads</a>
+    <a class="button go" href="interests.html" target="_blank"><svg class="icon" data-icon="heart"></svg>Interests</a>
+    </div>
     <footer><span id="who"></span><button id="signOut" class="plain">Sign out</button></footer>
   </section>
 

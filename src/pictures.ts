@@ -1,5 +1,5 @@
 // Finds a company's own picture for an ad: the one its web page offers for link previews, or else its logo.
-// Reading other sites needs a permission the person grants from My Ads. Without it, nothing here runs.
+// Reading other sites needs a permission the person grants in My Ads or Settings (see dialog.ts). Without it, nothing here runs.
 import { line } from './queue.ts';
 
 const ALL_SITES = { origins: ['https://*/*'] };

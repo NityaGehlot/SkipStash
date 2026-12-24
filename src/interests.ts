@@ -2,7 +2,7 @@ import { COLORS } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
 import { tagInput } from './tags.ts';
-import { $, accountMenu, ask, el, goSignIn, openAccount, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, ask, backButton, el, goSignIn, openAccount, run, savingSwitch } from './ui.ts';
 
 const note = $('note');
 const keywords = tagInput($<HTMLInputElement>('keywords'), save);
@@ -24,6 +24,8 @@ $('topics').append(...TOPICS.map((t, i) => {
 // Straight after creating an account, this page is the second and last step.
 const welcome = new URLSearchParams(location.search).has('welcome');
 $('step').hidden = !welcome;
+$('back').hidden = welcome;
+backButton();
 if (welcome) $('title').textContent = 'What are you into?';
 
 let latest: Promise<boolean> = Promise.resolve(true);
@@ -57,7 +59,6 @@ void (async () => {
   const { email } = await openAccount();
   if (email === null) return goSignIn();
   accountMenu(email, $('loading'));
-  $('toAds').hidden = false;
   $('signedIn').hidden = false;
   $('savingGroup').hidden = !welcome; // otherwise it is on My Ads, in Settings and in the popup
   if (welcome) void run(null, $('savingNote'), () => savingSwitch($('saving'), $('savingNote')));

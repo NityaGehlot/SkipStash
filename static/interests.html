@@ -12,18 +12,22 @@
   <main class="page">
     <header>
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
-      <nav>
-        <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
-        <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
+      <nav class="main" id="main" aria-label="Main">
+        <a href="ads.html"><svg class="icon" data-icon="stash"></svg>My Ads</a>
+        <a href="interests.html" aria-current="page"><svg class="icon" data-icon="heart"></svg>Interests</a>
+        <a href="settings.html"><svg class="icon" data-icon="gear"></svg>Settings</a>
+      </nav>
+      <div class="tools">
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
           <div><p id="who"></p><button id="signOut">Sign out</button></div>
         </details>
-      </nav>
+      </div>
     </header>
     <div id="signedIn" hidden>
       <p id="loading" class="note" role="status"></p>
       <form id="form" hidden>
+        <a id="back" class="button back" href="ads.html"><svg class="icon" data-icon="back"></svg>Back</a>
         <p id="step" class="step" hidden>Step 2 of 2</p>
         <h1 id="title">Your interests</h1>
         <p class="hint lead">Ads that match go under For you. The rest are kept in Everything else. Changes save by themselves.</p>

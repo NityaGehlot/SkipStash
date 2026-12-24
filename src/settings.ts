@@ -1,7 +1,8 @@
 import { toCsv } from './csv.ts';
-import { allowPictures, keepOnly, picturesOn, stopPictures } from './pictures.ts';
+import { confirmDelete, explainPictures } from './dialog.ts';
+import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
 import type { SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, linkToSite, openAccount, run, savingSwitch, signOut } from './ui.ts';
+import { $, accountMenu, ask, backButton, el, linkToSite, openAccount, run, savingSwitch, signOut } from './ui.ts';
 
 const note = $('note');
 let clearing: ReturnType<typeof setTimeout>;
@@ -24,13 +25,14 @@ async function showSkipping() {
 for (const name of ['enabled', 'shorts']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
 chrome.storage.onChanged.addListener((changes, area) => { // also when changed in the popup
   if (area === 'local' && (changes.enabled || changes.shorts)) void showSkipping();
+  if (area === 'local' && changes.showPictures) void picturesOn().then(on => turn($('pictures'), on)); // or in My Ads
 });
 void showSkipping();
 
 // My Ads
 $('pictures').onclick = () => act($('pictures'), async () => {
   if (isOn($('pictures'))) await stopPictures();
-  else if (!(await allowPictures())) return 'Your browser didn’t allow it, so ads keep their colors.';
+  else if ((await explainPictures()) === 'refused') return 'Your browser didn’t allow it, so ads keep their colors.';
   turn($('pictures'), await picturesOn());
 });
 $('download').onclick = () => act($('download'), async () => {
@@ -41,8 +43,8 @@ $('download').onclick = () => act($('download'), async () => {
   setTimeout(() => URL.revokeObjectURL(href), 10_000);
   return `Downloaded ${ads.length} ${ads.length === 1 ? 'ad' : 'ads'}`;
 });
-$('deleteAll').onclick = () => {
-  if (!confirm('Delete every saved ad? This can’t be undone.')) return;
+$('deleteAll').onclick = async () => {
+  if (!(await confirmDelete('Delete every saved ad?', 'My Ads will be empty, favorites included. This can’t be undone.', 'Delete all ads'))) return;
   void act($('deleteAll'), async () => { await ask({ type: 'deleteAll' }); await keepOnly(new Set()); return 'All ads deleted'; });
 };
 
@@ -61,10 +63,20 @@ const mark = (current?: HTMLAnchorElement) => links.forEach(a => (a === current 
 function follow() {
   if (pressed) return;
   const shown = links.filter(a => !a.hidden);
-  mark(shown.filter(a => sectionOf(a).getBoundingClientRect().top < 160).at(-1) ?? shown[0]);
+  // The last sections can't reach the top of the window, so near the end the reading line moves down to meet them.
+  const { scrollTop, scrollHeight, clientHeight } = document.documentElement;
+  const left = scrollHeight - clientHeight - scrollTop, last = Math.min(scrollHeight - clientHeight, clientHeight);
+  const line = 160 + (last > 0 ? Math.max(0, 1 - left / last) : 0) * (clientHeight - 160);
+  mark(left < 2 && last > 0 ? shown.at(-1) : shown.filter(a => sectionOf(a).getBoundingClientRect().top < line).at(-1) ?? shown[0]);
 }
-links.forEach(a => (a.onclick = () => { pressed = true; mark(a); }));
-for (const moved of ['wheel', 'touchmove', 'keydown']) window.addEventListener(moved, () => { pressed = false; }, { passive: true });
+links.forEach(a => (a.onclick = e => {
+  e.preventDefault();
+  history.replaceState(null, '', a.hash); // not a new step, so Back leaves Settings instead of retracing its sections
+  sectionOf(a).scrollIntoView();
+  pressed = true;
+  mark(a);
+}));
+for (const moved of ['wheel', 'touchmove', 'keydown', 'pointerdown']) window.addEventListener(moved, () => { pressed = false; }, { passive: true });
 window.addEventListener('scroll', follow, { passive: true });
 follow();
 
@@ -72,9 +84,9 @@ $('version').textContent = `SkipStash ${chrome.runtime.getManifest().version}`;
 
 // Account
 let deleting = false;
-$('withPassword').onsubmit = e => {
+$('withPassword').onsubmit = async e => {
   e.preventDefault();
-  if (!confirm('Delete your account and every saved ad? This can’t be undone.')) return;
+  if (!(await confirmDelete('Delete your account?', 'Your interests and every saved ad go with it. This can’t be undone.', 'Delete account'))) return;
   void act($('close'), async () => {
     deleting = true; // stay here to confirm, rather than reloading as signed out
     try {
@@ -83,18 +95,19 @@ $('withPassword').onsubmit = e => {
       deleting = false;
       throw e;
     }
-    $('settings').hidden = $('menu').hidden = $('toAds').hidden = $('toInterests').hidden = true;
+    $('settings').hidden = $('menu').hidden = $('main').hidden = true;
     $('gone').hidden = false;
   });
 };
 
+backButton();
 linkToSite();
 void run(null, note, async () => {
   const { email, hasPassword } = await openAccount(() => deleting);
   $('signedOut').hidden = email !== null;
   if (email === null) return;
   accountMenu(email, note);
-  for (const id of ['signedIn', 'stash', 'toAds', 'toInterests']) $(id).hidden = false;
+  for (const id of ['signedIn', 'stash']) $(id).hidden = false;
   links.find(a => a.hash === '#stash')!.hidden = false;
   $('email').textContent = email;
   $('method').textContent = hasPassword ? 'You sign in with your email and password.' : 'You sign in with Google.';

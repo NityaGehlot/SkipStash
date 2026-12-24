@@ -119,12 +119,15 @@ test('deleting the account needs the password and removes the login', async () =
   await page.getByRole('button', { name: 'Change password' }).click();
   await page.getByText(`Check ${email} for a link`).waitFor();
   await page.getByLabel('Password', { exact: true }).fill('wrong-one');
-  page.on('dialog', d => d.accept());
-  await page.getByRole('button', { name: 'Delete account' }).click();
+  const close = async () => {
+    await page.locator('#close').click();
+    await page.getByRole('dialog', { name: 'Delete your account?' }).getByRole('button', { name: 'Delete account' }).click();
+  };
+  await close();
   await page.getByText('don’t match an account').waitFor();
   assert.equal((await ask(page, { type: 'status' })).email, email);
   await page.getByLabel('Password', { exact: true }).fill('secret123');
-  await page.getByRole('button', { name: 'Delete account' }).click();
+  await close();
   await page.getByText('Your account is deleted').waitFor();
   assert.ok((await ask(page, { type: 'signIn', email, password: 'secret123' })).error);
 });

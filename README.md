@@ -39,7 +39,7 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
 **For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Show pictures** puts a picture from
-each company's website on its ads instead of a color. Your browser asks first, because SkipStash has to read those websites, and you
+each company's website on its ads instead of a color. SkipStash explains the permission it needs, then your browser asks for it, and you
 can turn it off again in **Settings**. **Refresh** brings in ads
 skipped since you opened the page.
 Change what counts as a match under **Interests** at any time.
@@ -47,7 +47,7 @@ Change what counts as a match under **Interests** at any time.
 The **Save skipped ads** switch, in the SkipStash button's menu, at the top of **My Ads** and in **Settings**, turns saving off and on whenever
 you like. When it's off, ads are still skipped, including in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
-**Settings** (the gear) has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
+**My Ads**, **Interests** and **Settings** are at the top of every page. **Settings** has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
 or deleting your ads, and your account, including signing out.
 
 ## Change the code
@@ -85,6 +85,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/youtube/selectors.ts` | How SkipStash recognizes ads on YouTube's page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
+| `src/dialog.ts` | The questions SkipStash asks before deleting, or before turning on pictures |
 | `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |
 | `src/background.ts`, `src/cloud.ts` | Accounts and saving |
 | `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |
