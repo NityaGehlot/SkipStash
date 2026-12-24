@@ -8,28 +8,41 @@
   <link rel="stylesheet" href="ui.css">
   <script src="theme.js"></script>
 </head>
-<body>
-  <main class="page narrow">
+<body class="welcome">
+  <main>
     <header>
       <span class="brand"><img src="icon128.png" alt="">SkipStash</span>
       <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
     </header>
-    <h1 id="title"></h1>
-    <div id="oldTabs" class="nudge" hidden>
-      <p>YouTube was already open, so refresh it once for SkipStash to start working there.</p>
-      <button id="refreshTabs" class="primary">Refresh YouTube</button>
+    <div class="start">
+      <h1 id="title"></h1>
+      <div id="oldTabs" hidden>
+        <p class="lead">YouTube was already open, so refresh it once for SkipStash to start working there.</p>
+        <button id="refreshTabs" class="primary">Refresh YouTube</button>
+      </div>
+      <div id="ready" hidden>
+        <p class="lead">YouTube ads will be skipped from now on, including in Shorts.</p>
+        <a class="button primary" href="https://www.youtube.com/">Open YouTube</a>
+      </div>
+      <p id="note" class="note" role="status"></p>
+      <section id="offer" class="card" hidden>
+        <h2>Keep the ads worth seeing</h2>
+        <p class="hint">With a free account, skipped video ads are saved for you to look at later.</p>
+        <div class="pairs"><a class="button" data-site="" target="_blank">Create account</a><a class="button quiet" data-site="?signin" target="_blank">Sign in</a></div>
+      </section>
+      <a id="toAds" class="button" href="ads.html" hidden>See my ads</a>
     </div>
-    <div id="ready" class="group" hidden>
-      <p>YouTube ads will be skipped from now on, including in Shorts.</p>
-      <a class="button primary" href="https://www.youtube.com/">Open YouTube</a>
-    </div>
-    <div class="group">
-      <h2>Keep the ads worth seeing</h2>
-      <p class="hint">With a free account, skipped video ads are saved for you to look at later.</p>
-      <a class="button" data-site="" target="_blank">Create account</a>
-    </div>
-    <p id="note" class="note" role="status"></p>
   </main>
+  <div class="scene" aria-hidden="true">
+    <div>
+      <div class="screen"><img src="topics/pets.webp" alt=""><div class="timeline"><i></i><i></i><b></b></div></div>
+      <div class="kept">
+        <div class="poster" style="--bg:#ffc933;--fg:#3d2a00"><img src="topics/travel.webp" alt=""><h2>Weekend flights from $49</h2></div>
+        <div class="poster" style="--bg:#a9d8ff;--fg:#0b2c4d"><img src="topics/tech.webp" alt=""><h2>A quieter keyboard</h2></div>
+        <div class="poster" style="--bg:#ff8a66;--fg:#3a120a"><img src="topics/food.webp" alt=""><h2>Burger night, every Friday</h2></div>
+      </div>
+    </div>
+  </div>
   <script src="welcome.js"></script>
 </body>
 </html>

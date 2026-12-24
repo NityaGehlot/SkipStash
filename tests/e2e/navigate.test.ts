@@ -1,6 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openBrowser, signUp } from './browser.ts';
+import { ask, openBrowser, signUp } from './browser.ts';
 
 let b: Awaited<ReturnType<typeof openBrowser>>;
 before(async () => { b = await openBrowser(); });
@@ -37,7 +37,7 @@ test('signed out, no page scrolls sideways and the Settings menu follows to the 
 });
 test('signed in, no page scrolls sideways', async () => {
   await signUp(b.open);
-  await fits(['ads.html', 'interests.html', 'settings.html']);
+  await fits(['ads.html', 'interests.html', 'settings.html', 'welcome.html']);
 });
 test('every page leads to the others, and the browser’s Back returns to the one before', async () => {
   const page = await b.open('ads.html');
@@ -56,5 +56,14 @@ test('every page leads to the others, and the browser’s Back returns to the on
   await title('Your interests');
   await page.goBack();
   await title('My Ads');
+  await page.close();
+});
+test('the welcome page offers an account, or your ads once signed in', async () => {
+  const page = await b.open('welcome.html');
+  await page.getByRole('link', { name: 'See my ads' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Create account' }).isVisible(), false);
+  await ask(page, { type: 'signOut' });
+  await page.getByRole('link', { name: 'Create account' }).waitFor();
+  assert.match((await page.getByRole('link', { name: 'Sign in' }).getAttribute('href'))!, /signin/);
   await page.close();
 });
