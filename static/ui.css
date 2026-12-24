@@ -125,10 +125,6 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .nudge { display: grid; gap: 12px; justify-items: start; background: color-mix(in srgb, var(--marker) 26%, var(--page)); border-radius: 18px; padding: 16px 18px; }
 .nudge :is(h2, h3) { font: 800 20px/1.2 Anybody, sans-serif; }
 #update { gap: 6px; } #update .button { margin-top: 8px; }
-.updating { max-width: 720px; } .updating section { margin-top: 9vh; display: grid; gap: 18px; justify-items: start; }
-.updating h1 { font-size: clamp(32px, 6vw, 46px); } .updating .lead { font-size: 20px; color: var(--soft); }
-.updating #easy { display: grid; gap: 14px; } .updating .note { margin-top: 20px; }
-.updating summary { cursor: pointer; color: var(--soft); } .updating ol { display: grid; gap: 10px; padding-left: 22px; }
 .pressables { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rows .nudge { margin-bottom: 18px; }
 .popup .nudge { margin-bottom: 10px; border-radius: 24px; }
@@ -321,6 +317,35 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .kept .poster:nth-child(1) { transform: rotate(-4deg); } .kept .poster:nth-child(2) { transform: translateY(12px); } .kept .poster:nth-child(3) { transform: rotate(4deg); }
 .kept .poster img { position: absolute; top: 7%; right: 7%; width: 46%; height: auto; border-radius: 0; background: none; margin: 0; }
 .kept .poster h2 { font-size: 11.5cqi; }
+
+/* Update page: the same two sides, with the timeline running from the old version to the new one */
+.updating h1 { font-size: clamp(36px, 4vw, 58px); }
+.updating .start > section { display: grid; justify-items: start; }
+.updating .start .lead { text-wrap: pretty; }
+#checking { opacity: 0; animation: appear .2s .4s forwards; } /* most checks are over before this shows */
+@keyframes appear { to { opacity: 1; } }
+.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; display: grid; gap: 20px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 34px 1fr; gap: 16px; }
+.steps li::before { content: counter(step); width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--wash); color: var(--green); font-weight: 750; }
+.steps h2 { padding-top: 5px; } .steps .button, .steps button:not(.plain) { margin-top: 8px; } .steps .plain { padding: 0; }
+#easy > .primary { margin-top: 32px; } #once[hidden] + .primary { margin-top: 0; }
+.updating .start .fresh { width: 100%; margin: 0 0 28px; padding: 20px 24px; } .fresh p { margin-top: 4px; }
+.updating .nudge { width: 100%; padding: 20px 24px; margin-bottom: 28px; } .updating .nudge:not([hidden]) + .button { background: var(--wash); color: var(--ink); }
+.start:has(#byHand[open]) #easy { display: none; } /* one list of steps at a time */
+#byHand { margin-top: 32px; } .start:has(#byHand[open]) #byHand { margin-top: 0; } #byHand summary { color: var(--soft); cursor: pointer; width: fit-content; } #byHand .steps { margin-top: 20px; }
+@media (min-width: 861px) { .updating .scene { position: sticky; top: 16px; height: calc(100vh - 32px); } }
+.release { color: #fff; container-type: inline-size; }
+.release strong { display: block; text-align: center; font: 800 24cqi/1 Anybody, sans-serif; letter-spacing: -.03em; }
+.release .timeline { height: 10px; margin: 48px 0 22px; background: #ffffff4d; }
+.release .timeline b { left: 0; width: 26px; height: 26px; margin: -13px; background: #fff; animation: none; }
+.release .ends { display: flex; justify-content: space-between; font-size: 17px; font-weight: 650; }
+.updating.busy .timeline b { left: 58%; transition: left 2.5s var(--glide); }
+.updating.current .timeline b { left: 100%; } .updating.arrived .timeline b { animation: arrive 2s .2s ease-in-out both; }
+@keyframes arrive {
+  0% { left: 0; transform: none; } 20% { left: 21%; transform: none; } 30% { left: 30%; transform: translateY(-22px); }
+  40% { left: 38%; transform: none; } 57% { left: 59%; transform: none; } 67% { left: 68%; transform: translateY(-22px); }
+  77% { left: 76%; transform: none; } 100% { left: 100%; transform: none; }
+}
 
 /* Sign-up page: the form beside a wall of posters */
 .join { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }

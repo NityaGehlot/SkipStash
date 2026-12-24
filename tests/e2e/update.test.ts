@@ -110,6 +110,7 @@ test('Settings can check right now, and the update page says when there is nothi
   announced = null;
   await check.click();
   await settings.getByText('Couldn’t check for a newer version').waitFor();
+  await (await b.open('update.html')).getByRole('heading', { name: 'Couldn’t check for updates' }).waitFor();
   announced = JSON.stringify({ version: '99.0', news: 'More.' });
   await check.click();
   await settings.getByText('Version 99.0 is ready').waitFor();

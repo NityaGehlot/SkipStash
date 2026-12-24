@@ -2,11 +2,26 @@
 // The person picks that folder once; the browser remembers it.
 import { DOWNLOAD, SITE } from './site.ts';
 import { $, ask, run, watchOldTabs } from './ui.ts';
-import { pendingUpdate, readFiles } from './update.ts';
+import { pendingUpdate, readFiles, type Update } from './update.ts';
 
 const installed = chrome.runtime.getManifest().version;
 const note = $('note');
-const show = (id: 'ready' | 'done' | 'newest') => { for (const other of ['ready', 'done', 'newest']) $(other).hidden = other !== id; };
+const show = (id: 'checking' | 'ready' | 'done' | 'newest' | 'failed') => {
+  for (const other of ['checking', 'ready', 'done', 'newest', 'failed']) $(other).hidden = other !== id;
+  $('byHand').hidden = id !== 'ready';
+  document.body.classList.toggle('current', id === 'done' || id === 'newest');
+  document.body.classList.toggle('arrived', id === 'done');
+};
+/** The big version number, and the versions at either end of the timeline. */
+function draw(number: string, from = '', to = '') {
+  $('number').textContent = number;
+  $('from').textContent = from;
+  $('to').textContent = to;
+}
+function showNews(news: string) {
+  for (const p of document.querySelectorAll<HTMLElement>('.news')) p.textContent = news;
+  for (const card of document.querySelectorAll<HTMLElement>('.fresh')) card.hidden = !news;
+}
 
 /** The browser's own small database, the only place that can remember a folder. */
 function folders<T>(work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
@@ -91,6 +106,7 @@ async function download(): Promise<{ path: string; data: Uint8Array<ArrayBuffer>
 
 async function update(folder: Folder) {
   $('go').textContent = 'Updating…';
+  document.body.classList.add('busy');
   if (!(await isOurs(folder))) {
     await forget();
     throw new Error(WRONG_FOLDER);
@@ -123,6 +139,7 @@ $('go').onclick = () => run($('go'), note, async () => {
     }
     await update(folder);
   } finally {
+    document.body.classList.remove('busy');
     void showButton();
   }
 });
@@ -135,27 +152,36 @@ $('where').onclick = () => chrome.tabs.create({ url: `chrome://extensions/?id=${
 $<HTMLAnchorElement>('zip').href = DOWNLOAD;
 $('restart').onclick = restart;
 
+$('again').onclick = () => location.reload();
+
 void (async () => {
-  const { updatedFrom } = await chrome.storage.local.get('updatedFrom');
+  draw(installed);
+  const { updatedFrom, latest } = await chrome.storage.local.get(['updatedFrom', 'latest']) as { updatedFrom?: string; latest?: Update };
   await chrome.storage.local.remove('updatedFrom');
   if (updatedFrom && updatedFrom !== installed) {
     $('doneVersion').textContent = `You now have version ${installed}`;
+    showNews(latest?.version === installed ? latest.news : '');
+    draw(installed, updatedFrom, installed);
     show('done');
     return watchOldTabs(note);
   }
-  await ask({ type: 'checkForUpdate' }).catch(() => undefined);
+  const checked = await ask({ type: 'checkForUpdate' }).then(() => true, () => false);
   const pending = await pendingUpdate();
   if (!pending) {
-    $('newestVersion').textContent = `SkipStash ${installed}`;
+    if (!checked) return show('failed');
+    const { latest: now } = await chrome.storage.local.get('latest') as { latest?: Update };
+    showNews(now?.version === installed ? now.news : '');
+    draw(installed, '', 'Up to date');
     return show('newest');
   }
   $('version').textContent = `Version ${pending.version} is ready`;
-  $('news').textContent = pending.news;
+  showNews(pending.news);
+  draw(pending.version, `${installed} now`, `${pending.version} new`);
   await showButton();
   $('easy').hidden = !picker; // Brave turns this off
   $<HTMLDetailsElement>('byHand').open = !picker;
-  if (updatedFrom) note.textContent = `Your browser still finds version ${installed}. The new files may be in another folder.`;
   show('ready');
+  if (updatedFrom) note.textContent = `Your browser still finds version ${installed}. The new files may be in another folder.`;
   const folder = await remembered();
   if (picker && folder && (await folder.queryPermission({ mode: 'readwrite' })) === 'granted') $('go').click();
 })();
