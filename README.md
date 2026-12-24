@@ -21,12 +21,9 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 4. Choose **Load unpacked** and pick the `SkipStash` folder.
 5. SkipStash opens a welcome page. If YouTube was already open, press **Refresh YouTube** there.
 
-**To update**: when a new version is ready, SkipStash's icon shows a yellow **!**.
-
-1. Press it and choose **Download**.
-2. Delete your old `SkipStash` folder, then put the new one in the same place with the same name. Don't just unzip next to the old one:
-   a Mac then makes a second folder, `SkipStash 2`, and your browser keeps using the old one.
-3. Press SkipStash's icon again and choose **Finish update**. If the **!** comes back, press it and choose **Refresh YouTube**.
+**To update**: when a new version is ready, SkipStash's icon shows a yellow **!**. Press it and choose **Update now**. The first time, pick your
+`SkipStash` folder; SkipStash then replaces its own files there and restarts. After that, one press does it, though your browser may ask you to confirm.
+Brave doesn't allow this, so the update page explains how to do it by hand there. If YouTube was open, press **Refresh YouTube** afterwards.
 
 SkipStash looks for new versions once a day, and **Settings** → **About** has **Check for updates**.
 

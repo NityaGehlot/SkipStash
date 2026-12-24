@@ -1,72 +1,118 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { openBrowser, restart } from './browser.ts';
 
-const MANIFEST = 'dist-test/manifest.json';
-const real = readFileSync(MANIFEST, 'utf8');
-const installed = (version: string) => writeFileSync(MANIFEST, JSON.stringify({ ...JSON.parse(real), version }));
+// An old copy of SkipStash, in a folder of its own.
+const home = mkdtempSync(join(tmpdir(), 'skipstash-'));
+const folder = join(home, 'SkipStash'), copy = join(home, 'SkipStash 2');
+const built = JSON.parse(readFileSync('dist-test/manifest.json', 'utf8'));
+const installed = (version: string, dir = folder) => writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...built, version }));
 
-let announced: string | null = JSON.stringify({ version: '0.5.0', news: 'Skips <b>faster</b>.' });
+let announced: string | null = JSON.stringify({ version: built.version, news: 'Skips <b>faster</b>.' });
 let visits = 0;
 let b: Awaited<ReturnType<typeof openBrowser>>;
 before(async () => {
-  installed('0.4.0');
-  b = await openBrowser({ route: r => { visits++; return r.fulfill({ status: announced ? 200 : 404, contentType: 'application/json', body: announced ?? '' }); } });
+  for (const dir of [folder, copy]) { cpSync('dist-test', dir, { recursive: true }); installed('0.4.0', dir); }
+  writeFileSync(join(folder, 'csv-old.txt'), 'kept');
+  writeFileSync(join(folder, 'fonts/figtree-LICENSE.txt'), 'old text');
+  rmSync(join(folder, 'topics'), { recursive: true }); // as if the new version brought a folder
+  b = await openBrowser({ dir: folder, route: r => { visits++; return r.fulfill({ status: announced ? 200 : 404, contentType: 'application/json', body: announced ?? '' }); } });
+  // Tests can't press the browser's own folder window, so this stands in for it. What it writes is real.
+  await b.context.exposeFunction('disk', (what: string, path: string, data?: number[]) => {
+    if (what === 'has') return existsSync(path);
+    if (what === 'read') return readFileSync(path, 'utf8');
+    if (what === 'remove') return rmSync(path);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, Buffer.from(data!));
+  });
+  await b.context.addInitScript(`{
+    const handle = path => ({
+      requestPermission: async () => 'granted', queryPermission: async () => 'granted',
+      getDirectoryHandle: async name => handle(path + '/' + name),
+      removeEntry: name => disk('remove', path + '/' + name),
+      getFileHandle: async (name, { create } = {}) => {
+        const file = path + '/' + name;
+        if (!create && !(await disk('has', file))) throw new DOMException('none', 'NotFoundError');
+        return { getFile: async () => ({ text: () => disk('read', file) }), createWritable: async () => { let d; return { write: async x => { d = [...x]; }, close: () => disk('write', file, d) }; } };
+      },
+    });
+    window.showDirectoryPicker = async () => handle(window.picked);
+  }`);
 });
-after(async () => { writeFileSync(MANIFEST, real); await b?.context.close(); });
+after(async () => { await b?.context.close(); rmSync(home, { recursive: true, force: true }); });
 
 const badge = (page: any) => page.evaluate(() => (globalThis as any).chrome.action.getBadgeText({}));
 async function until(what: () => Promise<boolean>) {
   for (let i = 0; i < 50; i++) { if (await what()) return; await new Promise(r => setTimeout(r, 100)); }
   assert.fail('never happened: ' + what);
 }
-/** Presses Finish update, which closes SkipStash's pages, and waits for it to be back. */
-async function finish(page: any) {
-  await Promise.all([page.waitForEvent('close'), page.getByRole('button', { name: 'Finish update' }).click()]);
-  for (let i = 0; i < 30; i++) {
-    const p = await b.context.newPage();
-    if (await p.goto(`${b.base}popup.html`).then(() => true, () => false)) return p;
-    await p.close();
-    await new Promise(r => setTimeout(r, 200));
-  }
-  assert.fail('SkipStash did not come back');
-}
 
-test('a newer version is pointed out, and finishing the update brings it in', async () => {
+test('a newer version is pointed out, looking only once a day', async () => {
   let popup = await b.open('popup.html');
-  await popup.getByText('Version 0.5.0 is ready').waitFor();
+  await popup.getByText(`Version ${built.version} is ready`).waitFor();
   await popup.getByText('Skips <b>faster</b>.').waitFor();
-  assert.match((await popup.getByRole('link', { name: 'Download' }).getAttribute('href'))!, /releases\/latest\/download\/SkipStash\.zip$/);
   await until(async () => (await badge(popup)) === '!');
   await popup.close();
-
   await restart(b); // also turns on Developer mode, which people have on when they load SkipStash from a folder
   popup = await b.open('popup.html');
-  await popup.getByText('Version 0.5.0 is ready').waitFor();
-  assert.equal(visits, 1, 'looks only once a day');
-
-  popup = await finish(popup); // without having replaced the files
-  await popup.getByText('still finds version 0.4.0').waitFor();
-
-  installed('0.5.0');
-  popup = await finish(popup);
-  await popup.getByText('Skipping ads').waitFor();
-  assert.equal(await popup.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version), '0.5.0');
-  await popup.waitForTimeout(300);
-  assert.equal(await popup.getByRole('button', { name: 'Finish update' }).count(), 0);
-  assert.equal(await badge(popup), '');
+  await popup.getByText(`Version ${built.version} is ready`).waitFor();
+  assert.equal(visits, 1);
+  await popup.close();
 });
-test('Settings can check right now', async () => {
+test('picking the wrong folder changes nothing', async () => {
+  const page = await b.open('update.html');
+  for (const wrong of [home, copy]) {
+    await page.evaluate(p => { (window as any).picked = p; }, wrong);
+    await page.getByRole('button', { name: 'Choose folder and update' }).click();
+    await page.getByText('That isn’t the folder your browser uses').waitFor();
+    await page.evaluate(() => { document.querySelector('#note')!.textContent = ''; });
+  }
+  assert.equal(JSON.parse(readFileSync(join(copy, 'manifest.json'), 'utf8')).version, '0.4.0');
+  assert.ok(!existsSync(join(copy, 'update-check.txt')) && !existsSync(join(home, 'update-check.txt')));
+  await page.close();
+});
+test('a file that arrives damaged stops the update before anything is replaced', async () => {
+  const page = await b.open('update.html');
+  await b.context.route('**/latest/fonts/figtree-LICENSE.txt', r => r.fulfill({ body: 'damaged' }));
+  await page.evaluate(p => { (window as any).picked = p; }, folder);
+  await page.getByRole('button', { name: 'Choose folder and update' }).click();
+  await page.getByText('still being published').waitFor();
+  await b.context.unroute('**/latest/fonts/figtree-LICENSE.txt');
+  assert.equal(readFileSync(join(folder, 'fonts/figtree-LICENSE.txt'), 'utf8'), 'old text');
+  assert.ok(!existsSync(join(folder, 'topics')));
+  await page.close();
+});
+test('picking the folder is all it takes to update', async () => {
+  const page = await b.open('update.html');
+  await page.evaluate(p => { (window as any).picked = p; }, folder);
+  const [after] = await Promise.all([
+    b.context.waitForEvent('page', { timeout: 15000 }),
+    page.getByRole('button', { name: 'Choose folder and update' }).click(),
+  ]);
+  await after.getByRole('heading', { name: 'SkipStash is updated' }).waitFor();
+  await after.getByText(`You now have version ${built.version}`).waitFor();
+  assert.equal(await after.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version), built.version);
+  for (const file of ['manifest.json', 'fonts/figtree-LICENSE.txt', 'topics/' + 'tech.webp']) assert.deepEqual(readFileSync(join(folder, file)), readFileSync(join('dist-test', file)), file);
+  assert.ok(existsSync(join(folder, 'csv-old.txt')), 'other files are left alone');
+  assert.ok(!existsSync(join(folder, 'update-check.txt')));
+  await until(async () => (await badge(after)) === '');
+  await after.close();
+});
+test('Settings can check right now, and the update page says when there is nothing to do', async () => {
   const settings = await b.open('settings.html');
   const check = settings.getByRole('button', { name: 'Check for updates' });
   await check.click();
-  await settings.getByText('You have the newest version, 0.5.0.').waitFor();
+  await settings.getByText(`You have the newest version, ${built.version}.`).waitFor();
+  await (await b.open('update.html')).getByRole('heading', { name: 'You have the newest version' }).waitFor();
   announced = null;
   await check.click();
   await settings.getByText('Couldn’t check for a newer version').waitFor();
-  announced = JSON.stringify({ version: '0.6.0', news: 'More.' });
+  announced = JSON.stringify({ version: '99.0', news: 'More.' });
   await check.click();
-  await settings.getByText('Version 0.6.0 is ready').waitFor();
+  await settings.getByText('Version 99.0 is ready').waitFor();
+  await settings.getByRole('link', { name: 'Update now' }).waitFor();
   await until(async () => (await badge(settings)) === '!');
 });

@@ -137,6 +137,7 @@ checkQuietly();
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void oldTabs();
   void chrome.storage.local.remove('events'); // the log earlier versions kept for problem reports
+  void chrome.storage.local.get('updatedFrom').then(s => { if (s.updatedFrom) void chrome.tabs.create({ url: 'update.html' }); }); // it says how that went
   if (reason === 'install') void chrome.tabs.create({ url: 'welcome.html' });
 });
 

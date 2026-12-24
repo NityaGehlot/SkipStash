@@ -31,6 +31,7 @@ So that pages open quickly, your computer also keeps a copy of your saved ads, i
 your saved ads and email address from it.
 
 Once a day, SkipStash looks at a small public file on its website to see whether there is a newer version. Nothing about you
-or your ads is sent. The website is hosted by GitHub, which can see your IP address, as with any website.
+or your ads is sent. When you update, SkipStash downloads its new files from
+there and writes them only into the folder you pick. The website is hosted by GitHub, which can see your IP address, as with any website.
 
 You can delete single ads in My Ads. In Settings you can download or delete all of them, and delete your whole account.

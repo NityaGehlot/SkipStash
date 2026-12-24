@@ -1,4 +1,4 @@
 {
-  "version": "0.12.3",
-  "news": "Company pictures are no longer cut off, and you now hear about every new version."
+  "version": "0.13.0",
+  "news": "SkipStash can now update itself. Pick its folder once, and after that just press Update now."
 }

@@ -1,5 +1,5 @@
 // Small helpers shared by the popup and pages.
-import { DOWNLOAD, SITE } from './site.ts';
+import { SITE } from './site.ts';
 import { pendingUpdate } from './update.ts';
 import type { Preferences, Stash } from './types.ts';
 
@@ -159,26 +159,15 @@ export async function watchOldTabs(note: HTMLElement, changed: (count: number) =
   show((await ask<{ count: number }>({ type: 'oldTabs' })).count);
 }
 
-/** Says when a newer version is ready, and helps to install it. Chrome doesn't let an extension replace its own files. */
+/** Says when a newer version is ready. The update page does the rest. */
 export async function watchUpdate(changed: (pending: boolean) => void = () => {}) {
-  const installed = chrome.runtime.getManifest().version;
   const show = async () => {
     const update = await pendingUpdate();
-    const { triedUpdate } = await chrome.storage.local.get('triedUpdate');
     $('update').hidden = !update;
     changed(update !== null);
     if (!update) return;
     $('updateTitle').textContent = `Version ${update.version} is ready`;
     $('updateNews').textContent = update.news;
-    // Finish was pressed, yet this is still the old version.
-    $('updateSteps').textContent = triedUpdate === installed
-      ? `Your browser still finds version ${installed}. The new files may be in another folder, such as “SkipStash 2”. Delete the old SkipStash folder, put the new one in its place with the name SkipStash, then press Finish update.`
-      : 'Download it, delete your old SkipStash folder, and unzip the new one in the same place. Then press Finish update.';
-  };
-  $<HTMLAnchorElement>('updateDownload').href = DOWNLOAD;
-  $('updateFinish').onclick = async () => {
-    await chrome.storage.local.set({ triedUpdate: installed });
-    chrome.runtime.reload(); // starts again from the files in the folder
   };
   chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.latest) void show(); });
   await show();

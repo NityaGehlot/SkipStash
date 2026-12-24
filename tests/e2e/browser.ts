@@ -6,8 +6,7 @@ import { extname, resolve } from 'node:path';
 export const SITE = 'http://127.0.0.1:5050/SkipStash/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 
-export async function openBrowser({ route }: { /** Answers the daily look for a newer version. */ route?: (r: Route) => Promise<void> } = {}) {
-  const dir = resolve('dist-test');
+export async function openBrowser({ route, dir = resolve('dist-test') }: { /** Where to load SkipStash from. */ dir?: string; /** Answers the daily look for a newer version. */ route?: (r: Route) => Promise<void> } = {}) {
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
     args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--autoplay-policy=no-user-gesture-required',
