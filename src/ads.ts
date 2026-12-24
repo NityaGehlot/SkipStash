@@ -107,7 +107,7 @@ function card(entry: Entry): HTMLElement {
 
   const seen = `Seen ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
   const about = el('div', { className: 'about' });
-  if (ad.link) about.append(el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', title: `Visit ${host}`, ariaLabel: `Visit ${host}` }, host, icon('out')));
+  if (ad.link) about.append(el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', ariaLabel: `Visit ${host}` }, host, icon('out')));
   else if (from) about.append(el('p', { className: 'from', textContent: from }));
   about.append(el('p', { className: 'hint', textContent: seen }));
 
