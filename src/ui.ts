@@ -1,6 +1,6 @@
 // Small helpers shared by the popup and pages.
 import { SITE } from './site.ts';
-import { pendingUpdate } from './update.ts';
+import { pendingUpdate, type Update } from './update.ts';
 import type { Preferences, Stash } from './types.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -159,16 +159,35 @@ export async function watchOldTabs(note: HTMLElement, changed: (count: number) =
   show((await ask<{ count: number }>({ type: 'oldTabs' })).count);
 }
 
-/** Says when a newer version is ready. The update page does the rest. */
-export async function watchUpdate(changed: (pending: boolean) => void = () => {}) {
-  const show = async () => {
-    const update = await pendingUpdate();
-    $('update').hidden = !update;
-    changed(update !== null);
-    if (!update) return;
-    $('updateTitle').textContent = `Version ${update.version} is ready`;
-    $('updateNews').textContent = update.news;
-  };
+/** Says when a newer version is ready, and looks for one right now. The update page does the rest. */
+export async function watchUpdate(changed: (update: Update | null) => void) {
+  const show = async () => changed(await pendingUpdate());
   chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.latest) void show(); });
+  void ask({ type: 'checkForUpdate' }).catch(() => undefined); // offline? Then what was last heard stands
   await show();
 }
+
+/** Fills in the notice that the popup and Settings have. */
+export function drawUpdate(update: Update | null) {
+  $('update').hidden = !update;
+  if (!update) return;
+  $('updateTitle').textContent = `Version ${update.version} is ready`;
+  $('updateNews').textContent = update.news;
+}
+
+/** The notice in the corner of a page. Once closed it stays closed in this tab, and is back when SkipStash is next opened. */
+export function updateAlert(update: Update | null, open: () => unknown) {
+  document.querySelector('.alert')?.remove();
+  if (!update || sessionStorage.getItem('closedUpdate') === update.version) return;
+  const go = el('button', { className: 'primary', onclick: open }, 'Update now');
+  const close = el('button', { className: 'round', title: 'Dismiss', onclick: () => {
+    sessionStorage.setItem('closedUpdate', update.version);
+    box.remove();
+  } }, icon('remove') as SVGElement);
+  close.setAttribute('aria-label', 'Dismiss');
+  const box = el('aside', { className: 'alert' }, el('div', {}, el('h2', {}, 'A new update is available'), el('p', {}, update.news || `SkipStash ${update.version}`)), go, close);
+  box.setAttribute('role', 'status');
+  document.body.append(box);
+}
+/** For the extension's own pages. */
+export const alertUpdates = () => watchUpdate(update => updateAlert(update, () => chrome.tabs.create({ url: 'update.html' })));

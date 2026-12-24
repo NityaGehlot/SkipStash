@@ -4,7 +4,7 @@ import { explainPictures } from './dialog.ts';
 import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, goSignIn, icon, openAccount, remembered, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, alertUpdates, ask, el, goSignIn, icon, openAccount, remembered, run, savingSwitch } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
@@ -255,3 +255,4 @@ void run(null, note, async () => {
     throw e;
   }
 });
+void alertUpdates();

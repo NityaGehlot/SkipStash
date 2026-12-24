@@ -108,7 +108,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .popup .hero [role=switch][aria-checked=true]::before { background: var(--green); }
 .popup .hero:not(.paused) .timeline { background: #ffffff4d; }
 .popup .hero:not(.paused) .timeline b { background: #fff; }
-.popup section { display: grid; gap: 10px; }
+.popup section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .popup section.card { gap: 6px; }
 .popup .card h2 { font-size: 16px; }
 .gos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -124,6 +124,14 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 /* Asks for something SkipStash can't do by itself */
 .nudge { display: grid; gap: 12px; justify-items: start; background: color-mix(in srgb, var(--marker) 26%, var(--page)); border-radius: 18px; padding: 16px 18px; }
 .nudge :is(h2, h3) { font: 800 20px/1.2 Anybody, sans-serif; }
+#update { gap: 6px; position: relative; } #update:has(#closeUpdate) h2 { padding-right: 32px; }
+#closeUpdate, #closeUpdate:hover { position: absolute; top: 8px; right: 8px; margin: 0; width: 36px; height: 36px; background: none; }
+/* A newer version, in the corner of a page */
+.alert { position: fixed; right: 24px; bottom: 24px; z-index: 10; width: min(460px, calc(100vw - 32px)); display: flex; align-items: center; gap: 12px; padding: 16px 12px 16px 22px; border-radius: 24px; color: var(--ink); background: color-mix(in srgb, var(--marker) 26%, var(--page)); box-shadow: 0 12px 36px #15231b33; animation: open .15s var(--glide); }
+.alert > div { flex: 1; min-width: 0; } .alert h2 { font-size: 16px; } .alert p { font-size: 15px; }
+.alert button { flex: none; } .alert .round, .alert .round:hover { width: 36px; height: 36px; background: none; margin-left: -6px; } .alert .round:hover, #closeUpdate:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+@media (max-width: 1180px) { .alert { right: 16px; bottom: 16px; } body:has(.alert) .toast { bottom: 128px; } }
+@media (max-width: 520px) { .alert { flex-wrap: wrap; right: 8px; bottom: 8px; width: calc(100% - 16px); } .alert > div { flex-basis: calc(100% - 48px); } .alert .round { order: 1; align-self: start; } .alert .primary { order: 2; } body:has(.alert) .toast { bottom: 164px; } }
 #update { gap: 6px; } #update .button { margin-top: 8px; }
 .pressables { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .rows .nudge { margin-bottom: 18px; }

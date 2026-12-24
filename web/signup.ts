@@ -1,8 +1,8 @@
 // The public sign-up page. ?signin shows signing in, ?delete closes a Google account.
 import { suggestPassword } from '../src/password.ts';
 import { poster } from '../src/poster.ts';
-import { $, el, run } from '../src/ui.ts';
-import { findExtension, tell } from './extension.ts';
+import { $, el, run, updateAlert } from '../src/ui.ts';
+import { findExtension, findUpdate, tell } from './extension.ts';
 import { askGoogle } from './google.ts';
 
 const options = new URLSearchParams(location.search);
@@ -97,6 +97,7 @@ $('confirmDelete').onclick = () =>
 
 void findExtension().then(found => {
   if (!found) return showOnly('missing');
+  void findUpdate().then(update => updateAlert(update, () => run(null, note, () => tell({ type: 'openUpdate' }))));
   if (options.has('delete') && found.signedIn) return showOnly('delete');
   if (found.signedIn) {
     $('signOut').hidden = false;

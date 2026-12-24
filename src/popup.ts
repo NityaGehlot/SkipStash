@@ -1,4 +1,4 @@
-import { $, ask, linkToSite, remembered, run, savingSwitch, type Status, watchOldTabs, watchUpdate } from './ui.ts';
+import { $, ask, drawUpdate, linkToSite, remembered, run, savingSwitch, type Status, watchOldTabs, watchUpdate } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
@@ -35,4 +35,6 @@ chrome.storage.local.get(['enabled', 'shorts']).then(s => { shorts = s.shorts !=
 linkToSite();
 void run(null, note, showAccount);
 void watchOldTabs(note);
-void watchUpdate();
+let closed = false; // until the popup is next opened
+$('closeUpdate').onclick = () => { closed = true; drawUpdate(null); };
+void watchUpdate(update => drawUpdate(closed ? null : update));

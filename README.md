@@ -25,7 +25,7 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 `SkipStash` folder; SkipStash then replaces its own files there and restarts. After that, one press does it, though your browser may ask you to confirm.
 Brave doesn't allow this, so the update page explains how to do it by hand there. If YouTube was open, press **Refresh YouTube** afterwards.
 
-SkipStash looks for new versions once a day, and **Settings** → **About** has **Check for updates**.
+SkipStash looks for new versions once a day and whenever you open its popup, pages or website, and says so if there is one. Also, **Settings** → **About** has **Check for updates**.
 
 Skipping works right away, on videos and in Shorts, with no account.
 

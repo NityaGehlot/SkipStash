@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { openBrowser, restart } from './browser.ts';
+import { newTab, openBrowser, restart, SITE } from './browser.ts';
 
 // An old copy of SkipStash, in a folder of its own.
 const home = mkdtempSync(join(tmpdir(), 'skipstash-'));
@@ -50,7 +50,7 @@ async function until(what: () => Promise<boolean>) {
   assert.fail('never happened: ' + what);
 }
 
-test('a newer version is pointed out, looking only once a day', async () => {
+test('a newer version is pointed out, and can be dismissed until the popup is next opened', async () => {
   let popup = await b.open('popup.html');
   await popup.getByText(`Version ${built.version} is ready`).waitFor();
   await popup.getByText('Skips <b>faster</b>.').waitFor();
@@ -59,8 +59,37 @@ test('a newer version is pointed out, looking only once a day', async () => {
   await restart(b); // also turns on Developer mode, which people have on when they load SkipStash from a folder
   popup = await b.open('popup.html');
   await popup.getByText(`Version ${built.version} is ready`).waitFor();
-  assert.equal(visits, 1);
+  await popup.getByRole('button', { name: 'Dismiss' }).click();
+  assert.equal(await popup.locator('#update').isVisible(), false);
   await popup.close();
+  await (popup = await b.open('popup.html')).getByText(`Version ${built.version} is ready`).waitFor();
+  await popup.close();
+});
+test('pages and the website look afresh when opened, and their notice can be dismissed', async () => {
+  const text = 'A new update is available';
+  const before = visits;
+  const settings = await b.open('settings.html');
+  const notice = settings.locator('.alert');
+  await notice.getByText(text).waitFor();
+  assert.equal(await notice.locator('p').textContent(), 'Skips <b>faster</b>.', 'plain text, never HTML');
+  await until(async () => visits > before);
+  await notice.getByRole('button', { name: 'Dismiss' }).click();
+  await settings.reload(); // as when moving between pages
+  await settings.locator('#update').getByText('is ready').waitFor();
+  assert.equal(await notice.count(), 0);
+  const again = await b.open('settings.html');
+  await again.getByText(text).waitFor();
+
+  const site = await b.context.newPage();
+  const seen = visits;
+  await site.goto(SITE);
+  await site.getByText(text).waitFor();
+  assert.ok(visits > seen);
+  const update = await newTab(b.context, () => site.getByRole('button', { name: 'Update now' }).click());
+  await update.getByRole('heading', { name: 'is ready' }).waitFor();
+  await site.getByRole('button', { name: 'Dismiss' }).click();
+  assert.equal(await site.getByText(text).count(), 0);
+  for (const page of [settings, again, site, update]) await page.close();
 });
 test('picking the wrong folder changes nothing', async () => {
   const page = await b.open('update.html');

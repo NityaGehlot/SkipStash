@@ -30,7 +30,7 @@ nothing else. The picture addresses are kept only on your computer, and turning 
 So that pages open quickly, your computer also keeps a copy of your saved ads, interests and email address. Signing out removes
 your saved ads and email address from it.
 
-Once a day, SkipStash looks at a small public file on its website to see whether there is a newer version. Nothing about you
+Once a day, and whenever you open its popup, pages or website, SkipStash looks at a small public file on its website to see whether there is a newer version. Nothing about you
 or your ads is sent. When you update, SkipStash downloads its new files from
 there and writes them only into the folder you pick. The website is hosted by GitHub, which can see your IP address, as with any website.
 

@@ -1,4 +1,6 @@
 // Talks to the SkipStash extension through src/bridge.ts.
+import type { Update } from '../src/update.ts';
+
 let next = 0;
 
 /** Asks the extension; null means there was no answer in time. */
@@ -26,6 +28,11 @@ export async function findExtension(): Promise<{ signedIn: boolean } | null> {
     if (reply?.ok) return reply;
   }
   return null;
+}
+
+/** A newer version than the one installed, if there is one. Versions before 0.13.3 can't say. */
+export async function findUpdate(): Promise<Update | null> {
+  return (await send({ type: 'update' }, 10_000))?.update ?? null;
 }
 
 export async function tell(msg: object): Promise<void> {

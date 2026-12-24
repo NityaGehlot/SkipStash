@@ -120,7 +120,7 @@ async function showMark() {
   await chrome.action.setBadgeText({ text: oldTabs || (await pendingUpdate()) ? '!' : '' });
 }
 
-/** Looks on SkipStash's site for a newer version: once a day, or right now when asked to. */
+/** Looks on SkipStash's site for a newer version: once a day, and whenever the popup, a page or the website is opened. */
 async function checkForUpdate(now = false) {
   const { updateCheckedAt = 0 } = await chrome.storage.local.get('updateCheckedAt') as { updateCheckedAt?: number };
   if (!now && Date.now() - updateCheckedAt < CHECK_EVERY) return;
@@ -222,6 +222,14 @@ const SITE_MAY = new Set(['signUp', 'signIn', 'signInGoogle', 'signOut', 'resetP
 
 async function answerSite(msg: any, tabId: number): Promise<object> {
   if (msg.type === 'hello') return { signedIn: Boolean(await cloud?.user()) };
+  if (msg.type === 'update') { // is there a newer version than the one installed?
+    await checkForUpdate(true).catch(() => undefined);
+    return { update: await pendingUpdate() };
+  }
+  if (msg.type === 'openUpdate') {
+    await chrome.tabs.create({ url: 'update.html' }); // web pages can't open it themselves
+    return {};
+  }
   if (msg.type === 'continue') {
     await chrome.tabs.update(tabId, { url: chrome.runtime.getURL(msg.to === 'interests' ? 'interests.html?welcome' : 'ads.html') });
     return {};

@@ -2,7 +2,7 @@ import { COLORS } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
 import { tagInput } from './tags.ts';
-import { $, accountMenu, ask, el, goSignIn, openAccount, remembered, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, alertUpdates, ask, el, goSignIn, openAccount, remembered, run, savingSwitch } from './ui.ts';
 
 const note = $('note');
 const keywords = tagInput($<HTMLInputElement>('keywords'), changed);
@@ -85,3 +85,4 @@ void (async () => {
     await run(null, $('loading'), async () => { throw e; });
   }
 })();
+void alertUpdates();
