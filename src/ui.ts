@@ -185,7 +185,8 @@ export function updateAlert(update: Update | null, open: () => unknown) {
     box.remove();
   } }, icon('remove') as SVGElement);
   close.setAttribute('aria-label', 'Dismiss');
-  const box = el('aside', { className: 'alert' }, el('div', {}, el('h2', {}, 'A new update is available'), el('p', {}, update.news || `SkipStash ${update.version}`)), go, close);
+  const box = el('aside', { className: 'newer alert' },
+    el('img', { src: 'icon128.png', alt: '' }), el('h2', {}, 'A new update is available'), el('p', {}, update.news || `SkipStash ${update.version}`), go, close);
   box.setAttribute('role', 'status');
   document.body.append(box);
 }

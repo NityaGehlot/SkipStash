@@ -10,71 +10,88 @@
   <link rel="stylesheet" href="ui.css">
   <script src="theme.js"></script>
 </head>
-<body class="welcome updating">
-  <main>
+<body>
+  <main class="page">
     <header>
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
-      <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
+      <nav class="main" id="main" aria-label="Main">
+        <a href="ads.html"><svg class="icon" data-icon="stash"></svg>My Ads</a>
+        <a href="interests.html"><svg class="icon" data-icon="heart"></svg>Interests</a>
+      </nav>
+      <div class="tools">
+        <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
+        <details id="menu" class="menu" hidden>
+          <summary aria-label="Account menu"></summary>
+          <div><p id="who"></p><button id="signOut">Sign out</button></div>
+        </details>
+      </div>
     </header>
-    <div class="start">
-      <section id="checking"><h1>Checking for updates…</h1></section>
+    <div class="updating">
+      <section class="status">
+        <img src="icon128.png" alt="">
+        <div>
+          <div id="checking"><h1>Checking for updates…</h1></div>
 
-      <section id="ready" hidden>
-        <h1 id="version"></h1>
-        <p class="lead news"></p>
-        <div id="easy">
-          <ol id="once" class="steps">
-            <li><div><h2>Pick your SkipStash folder</h2><p class="hint">It’s the one your browser uses. <button id="where" class="plain">Which folder is it?</button></p></div></li>
-            <li><div><h2>Press Save changes if your browser asks</h2><p class="hint">SkipStash only replaces its own files there.</p></div></li>
-            <li><div><h2>SkipStash updates and restarts</h2><p class="hint">Next time you won’t need to pick the folder.</p></div></li>
-          </ol>
-          <button id="go" class="primary"></button>
+          <div id="ready" hidden>
+            <h1 id="version"></h1>
+            <p class="lead">You have <span class="mine"></span>. Your account and saved ads stay as they are.</p>
+            <div id="easy">
+              <div id="once">
+                <h2>Pick your SkipStash folder</h2>
+                <p class="hint">Just this once, so SkipStash can replace its own files there. If your browser asks to save changes, that’s for this.</p>
+              </div>
+              <div class="pressables"><button id="go" class="primary"></button><button id="where">Which folder is it?</button></div>
+              <!-- What the folder window looks like, with the one to pick -->
+              <div id="window" class="window" aria-hidden="true">
+                <i></i>
+                <span><svg viewBox="0 0 24 20"><path d="M1 4a3 3 0 0 1 3-3h4.500l3 3H20a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z"/></svg><b></b></span>
+                <span class="pick"><svg viewBox="0 0 24 20"><path d="M1 4a3 3 0 0 1 3-3h4.500l3 3H20a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z"/></svg>SkipStash</span>
+                <span><svg viewBox="0 0 24 20"><path d="M1 4a3 3 0 0 1 3-3h4.500l3 3H20a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3Z"/></svg><b></b></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="done" hidden>
+            <h1>SkipStash is updated</h1>
+            <p id="doneVersion" class="lead"></p>
+            <div id="oldTabs" class="nudge" hidden>
+              <p>YouTube was already open. Refresh it once so the new version works there.</p>
+              <button id="refreshTabs" class="primary">Refresh YouTube</button>
+            </div>
+            <div class="pressables"><a class="button" href="ads.html">Go to My Ads</a></div>
+          </div>
+
+          <div id="newest" hidden>
+            <h1>You have the newest version</h1>
+            <p class="lead">SkipStash <span class="mine"></span>, checked just now.</p>
+            <div class="pressables"><a class="button" href="ads.html">Go to My Ads</a></div>
+          </div>
+
+          <div id="failed" hidden>
+            <h1>Couldn’t check for updates</h1>
+            <p class="lead">See if you’re online, then try again. SkipStash <span class="mine"></span> keeps working as it is.</p>
+            <div class="pressables"><button id="again" class="primary">Try again</button></div>
+          </div>
+
+          <p id="note" class="note" role="status"></p>
+          <details id="byHand" hidden>
+            <summary>Update by hand instead</summary>
+            <ol class="steps">
+              <li><div><h2>Download and unzip SkipStash</h2><a id="zip" class="button" target="_blank" rel="noopener">Download</a></div></li>
+              <li><div><h2>Replace your old SkipStash folder</h2><p class="hint">Delete it, then put the new one in the same place with the name SkipStash.</p></div></li>
+              <li><div><h2>Restart SkipStash</h2><button id="restart">Restart</button></div></li>
+            </ol>
+          </details>
         </div>
       </section>
 
-      <section id="done" hidden>
-        <h1>SkipStash is updated</h1>
-        <p id="doneVersion" class="lead"></p>
-        <div class="card fresh"><h2>What’s new</h2><p class="news"></p></div>
-        <div id="oldTabs" class="nudge" hidden>
-          <h2>Refresh YouTube</h2>
-          <p>It was already open, so refresh it once for the new version to start working there.</p>
-          <button id="refreshTabs" class="primary">Refresh YouTube</button>
-        </div>
-        <a class="button primary" href="ads.html">Go to My Ads</a>
+      <section class="history">
+        <h2 id="historyTitle">What’s new</h2>
+        <ol id="history"></ol>
+        <button id="more" hidden>Show earlier versions</button>
       </section>
-
-      <section id="newest" hidden>
-        <h1>You have the newest version</h1>
-        <p class="lead">SkipStash looks for a new one every day. When there is one, its icon shows a yellow <b>!</b></p>
-        <div class="card fresh"><h2>What’s new in this version</h2><p class="news"></p></div>
-        <a class="button primary" href="ads.html">Go to My Ads</a>
-      </section>
-
-      <section id="failed" hidden>
-        <h1>Couldn’t check for updates</h1>
-        <p class="lead">Check your connection, then try again.</p>
-        <button id="again" class="primary">Try again</button>
-      </section>
-
-      <p id="note" class="note" role="status"></p>
-      <details id="byHand" hidden>
-        <summary>Update by hand instead</summary>
-        <ol class="steps">
-          <li><div><h2>Download and unzip SkipStash</h2><a id="zip" class="button" target="_blank" rel="noopener">Download</a></div></li>
-          <li><div><h2>Replace your old SkipStash folder</h2><p class="hint">Delete it, then put the new one in the same place with the name SkipStash.</p></div></li>
-          <li><div><h2>Restart SkipStash</h2><button id="restart">Restart</button></div></li>
-        </ol>
-      </details>
     </div>
   </main>
-  <div class="scene" aria-hidden="true">
-    <div class="release">
-      <strong id="number"></strong>
-      <div class="timeline"><i></i><i></i><b></b></div>
-      <div class="ends"><span id="from"></span><span id="to"></span></div>
-    </div>
-  </div>
   <script src="updating.js"></script>
 </body>
 </html>

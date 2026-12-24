@@ -1,26 +1,66 @@
 // The update page. Puts the newest version's files into the folder the browser loads SkipStash from, then restarts SkipStash.
 // The person picks that folder once; the browser remembers it.
 import { DOWNLOAD, SITE } from './site.ts';
-import { $, ask, run, watchOldTabs } from './ui.ts';
-import { pendingUpdate, readFiles, type Update } from './update.ts';
+import { $, accountMenu, ask, el, remembered as knownAccount, run, watchOldTabs } from './ui.ts';
+import { history, pendingUpdate, readFiles, readUpdate, type Release, type Update } from './update.ts';
 
 const installed = chrome.runtime.getManifest().version;
 const note = $('note');
 const show = (id: 'checking' | 'ready' | 'done' | 'newest' | 'failed') => {
   for (const other of ['checking', 'ready', 'done', 'newest', 'failed']) $(other).hidden = other !== id;
   $('byHand').hidden = id !== 'ready';
-  document.body.classList.toggle('current', id === 'done' || id === 'newest');
-  document.body.classList.toggle('arrived', id === 'done');
 };
-/** The big version number, and the versions at either end of the timeline. */
-function draw(number: string, from = '', to = '') {
-  $('number').textContent = number;
-  $('from').textContent = from;
-  $('to').textContent = to;
+for (const span of document.querySelectorAll('.mine')) span.textContent = installed;
+
+// Every version along a timeline, with the dot at the one installed
+const list = $('history');
+const dot = el('b', { className: 'dot' });
+let rows: { release: Release; row: HTMLElement }[] = [];
+/** Small pictures of the real thing, for versions that changed how something looks. */
+const ART: Record<string, () => HTMLElement> = {
+  pictures: () => el('div', { className: 'art pictures' }, ...[['travel', 'Weekend flights from $49', '#ffc933', '#3d2a00'], ['tech', 'A quieter keyboard', '#a9d8ff', '#0b2c4d'], ['food', 'Burger night, every Friday', '#ff8a66', '#3a120a']].map(([topic, title, bg, fg]) => {
+    const card = el('div', { className: 'poster' }, el('img', { src: `topics/${topic}.webp`, alt: '' }), el('h2', {}, title));
+    card.style.cssText = `--bg:${bg};--fg:${fg}`;
+    return card;
+  })),
+  video: () => el('div', { className: 'art video' }, el('img', { src: 'topics/pets.webp', alt: '' }), el('div', { className: 'timeline' }, el('i'), el('i'), el('b'))),
+};
+function drawHistory(releases: Release[], have: string) {
+  rows = releases.map(release => {
+    const art = release.art && Object.hasOwn(ART, release.art) ? ART[release.art]() : null;
+    art?.setAttribute('aria-hidden', 'true');
+    return { release, row: el('li', {}, el('div', {}, el('strong', {}, release.version)),
+      el('div', {}, ...release.changes.flatMap(c => [el('h3', {}, c.title), ...(c.text ? [el('p', {}, c.text)] : [])]), ...(art ? [art] : []))) };
+  });
+  list.replaceChildren(dot, ...rows.map(r => r.row));
+  // Five versions are plenty at first, as long as the one installed is among them.
+  const enough = Math.max(5, rows.findIndex(r => r.release.version === have) + 2);
+  const showUpTo = (count: number) => rows.forEach(({ row }, i) => { row.hidden = i >= count; row.classList.toggle('last', i === Math.min(count, rows.length) - 1); });
+  showUpTo(enough);
+  $('more').hidden = rows.length <= enough;
+  $('more').onclick = () => { showUpTo(rows.length); $('more').hidden = true; };
+  markInstalled(have);
 }
-function showNews(news: string) {
-  for (const p of document.querySelectorAll<HTMLElement>('.news')) p.textContent = news;
-  for (const card of document.querySelectorAll<HTMLElement>('.fresh')) card.hidden = !news;
+let at = '';
+function markInstalled(version: string) {
+  at = version;
+  for (const { release, row } of rows) {
+    row.querySelector('span')?.remove();
+    if (release.version === version) row.firstElementChild!.append(el('span', {}, 'You have this'));
+  }
+  placeDot();
+}
+function placeDot() {
+  const row = rows.find(r => r.release.version === at)?.row;
+  if (row) dot.style.top = `${row.offsetTop + 14}px`;
+}
+new ResizeObserver(() => { if (!list.classList.contains('moving')) placeDot(); }).observe(list);
+/** After an update, the dot travels up to the new version. */
+function moveUp() {
+  list.classList.add('moving');
+  void dot.offsetTop; // starts from where it is
+  markInstalled(installed);
+  setTimeout(() => { list.classList.remove('moving'); placeDot(); }, 1600);
 }
 
 /** The browser's own small database, the only place that can remember a folder. */
@@ -105,19 +145,22 @@ async function download(): Promise<{ path: string; data: Uint8Array<ArrayBuffer>
 }
 
 async function update(folder: Folder) {
-  $('go').textContent = 'Updating…';
-  document.body.classList.add('busy');
+  const say = (what: string) => { $('go').textContent = what; $('go').classList.add('busy'); };
+  say('Checking the folder…');
   if (!(await isOurs(folder))) {
     await forget();
     throw new Error(WRONG_FOLDER);
   }
   await remember(folder);
+  say('Downloading…');
   const files = await download();
+  say('Replacing files…');
   try {
     for (const { path, data } of files) await write(folder, path, data);
   } catch {
     throw new Error('Not every file could be replaced. Please press Update again.');
   }
+  say('Restarting…');
   await restart();
 }
 async function restart() {
@@ -139,7 +182,7 @@ $('go').onclick = () => run($('go'), note, async () => {
     }
     await update(folder);
   } finally {
-    document.body.classList.remove('busy');
+    $('go').classList.remove('busy');
     void showButton();
   }
 });
@@ -147,6 +190,7 @@ async function showButton() {
   const folder = await remembered();
   $('go').textContent = folder ? 'Update now' : 'Choose folder and update';
   $('once').hidden = folder !== undefined;
+  $('easy').classList.toggle('first', !folder);
 }
 $('where').onclick = () => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` });
 $<HTMLAnchorElement>('zip').href = DOWNLOAD;
@@ -155,28 +199,24 @@ $('restart').onclick = restart;
 $('again').onclick = () => location.reload();
 
 void (async () => {
-  draw(installed);
-  const { updatedFrom, latest } = await chrome.storage.local.get(['updatedFrom', 'latest']) as { updatedFrom?: string; latest?: Update };
+  const known = await knownAccount();
+  if (known) accountMenu(known.account.email, note);
+  const own = await fetch('version.json').then(r => r.json()).then(readUpdate, () => null); // came with the installed version
+  const { updatedFrom } = await chrome.storage.local.get('updatedFrom') as { updatedFrom?: string };
   await chrome.storage.local.remove('updatedFrom');
   if (updatedFrom && updatedFrom !== installed) {
-    $('doneVersion').textContent = `You now have version ${installed}`;
-    showNews(latest?.version === installed ? latest.news : '');
-    draw(installed, updatedFrom, installed);
+    $('doneVersion').textContent = `You now have version ${installed}.`;
+    drawHistory(history({ version: updatedFrom, news: '' }, own, installed), updatedFrom);
     show('done');
+    setTimeout(moveUp, 500);
     return watchOldTabs(note);
   }
+  drawHistory(history(null, own, installed), installed);
   const checked = await ask({ type: 'checkForUpdate' }).then(() => true, () => false);
   const pending = await pendingUpdate();
-  if (!pending) {
-    if (!checked) return show('failed');
-    const { latest: now } = await chrome.storage.local.get('latest') as { latest?: Update };
-    showNews(now?.version === installed ? now.news : '');
-    draw(installed, '', 'Up to date');
-    return show('newest');
-  }
+  if (!pending) return show(checked ? 'newest' : 'failed');
   $('version').textContent = `Version ${pending.version} is ready`;
-  showNews(pending.news);
-  draw(pending.version, `${installed} now`, `${pending.version} new`);
+  drawHistory(history(pending, own, installed), installed);
   await showButton();
   $('easy').hidden = !picker; // Brave turns this off
   $<HTMLDetailsElement>('byHand').open = !picker;

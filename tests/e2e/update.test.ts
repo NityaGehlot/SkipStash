@@ -123,6 +123,10 @@ test('picking the folder is all it takes to update', async () => {
   ]);
   await after.getByRole('heading', { name: 'SkipStash is updated' }).waitFor();
   await after.getByText(`You now have version ${built.version}`).waitFor();
+  const mine = after.locator('#history li', { hasText: 'You have this' });
+  await mine.getByText(built.version, { exact: true }).waitFor();
+  const middle = async (what: any) => { const box = await what.boundingBox(); return box.y + box.height / 2; };
+  await until(async () => Math.abs(await middle(after.locator('.dot')) - await middle(mine.locator('strong'))) < 4); // the dot has travelled up
   assert.equal(await after.evaluate(() => (globalThis as any).chrome.runtime.getManifest().version), built.version);
   for (const file of ['manifest.json', 'fonts/figtree-LICENSE.txt', 'topics/' + 'tech.webp']) assert.deepEqual(readFileSync(join(folder, file)), readFileSync(join('dist-test', file)), file);
   assert.ok(existsSync(join(folder, 'csv-old.txt')), 'other files are left alone');
@@ -135,7 +139,11 @@ test('Settings can check right now, and the update page says when there is nothi
   const check = settings.getByRole('button', { name: 'Check for updates' });
   await check.click();
   await settings.getByText(`You have the newest version, ${built.version}.`).waitFor();
-  await (await b.open('update.html')).getByRole('heading', { name: 'You have the newest version' }).waitFor();
+  const page = await b.open('update.html');
+  await page.getByRole('heading', { name: 'You have the newest version' }).waitFor();
+  const shown = await page.locator('#history li:visible').count();
+  await page.getByRole('button', { name: 'Show earlier versions' }).click();
+  assert.ok((await page.locator('#history li:visible').count()) > shown);
   announced = null;
   await check.click();
   await settings.getByText('Couldn’t check for a newer version').waitFor();

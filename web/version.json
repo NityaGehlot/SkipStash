@@ -1,4 +1,37 @@
 {
-  "version": "0.13.4",
-  "news": "A small test of the new update notice. Nothing else has changed."
+  "version": "0.14.0",
+  "news": "Update pages now show what changed in every version, and which one you have.",
+  "releases": [
+    { "version": "0.14.0", "changes": [
+      { "title": "Every version in one place", "text": "See what changed in every version, and which one you have." },
+      { "title": "Calmer notices", "text": "They match the rest of SkipStash and no longer look like warnings." }
+    ] },
+    { "version": "0.13.3", "changes": [
+      { "title": "Hear about updates right away", "text": "SkipStash looks for a new version each time you open it." }
+    ] },
+    { "version": "0.13.0", "changes": [
+      { "title": "SkipStash updates itself", "text": "Pick its folder once. After that, just press Update now." }
+    ] },
+    { "version": "0.12.2", "art": "pictures", "changes": [
+      { "title": "Company pictures, shown whole", "text": "My Ads no longer cuts off their sides." }
+    ] },
+    { "version": "0.12.1", "changes": [
+      { "title": "More room in My Ads", "text": "The filters and your ads have space around them." }
+    ] },
+    { "version": "0.11.1", "art": "video", "changes": [
+      { "title": "Ads go before they play", "text": "With saving off, videos start right away. With it on, they pick up exactly where you were." }
+    ] },
+    { "version": "0.11.0", "changes": [
+      { "title": "My Ads opens at once", "text": "Your saved ads are there immediately, with larger pictures." }
+    ] },
+    { "version": "0.9.0", "changes": [
+      { "title": "Settings in one place", "text": "Skipping, appearance, your account and your data." }
+    ] },
+    { "version": "0.6.0", "changes": [
+      { "title": "Shorts without ads", "text": "Ads in YouTube Shorts are taken out before you reach them." }
+    ] },
+    { "version": "0.4.0", "changes": [
+      { "title": "Dark mode", "text": "Choose light, dark, or the same as your computer." }
+    ] }
+  ]
 }

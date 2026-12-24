@@ -84,6 +84,7 @@ $('version').textContent = `SkipStash ${chrome.runtime.getManifest().version}`;
 let updateReady = false;
 void watchUpdate(update => { updateReady = update !== null; drawUpdate(update); });
 void alertUpdates();
+new IntersectionObserver(([e]) => document.body.classList.toggle('sees-update', e.isIntersecting)).observe($('update')); // no need to say it twice
 $('checkUpdate').onclick = () => act($('checkUpdate'), async () => {
   await ask({ type: 'checkForUpdate' });
   await new Promise(done => setTimeout(done, 100)); // for the notice below to follow

@@ -101,7 +101,8 @@ Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn o
 
 ### Announcing a new version
 
-Raise the version in `manifest.json`, `package.json` and `web/version.json`, and put a line on what's new in the last one. Everyone with an
+Raise the version in `manifest.json`, `package.json` and `web/version.json`, and put a line on what's new in the last one.
+Also add the version at the top of its `releases`, which the update page shows as a timeline: for each change, a short title and a line on what people will notice. Everyone with an
 older version is then told within about a day. The tests, and so publishing, fail if the versions differ.
 
 ### If ads stop being skipped or saved
