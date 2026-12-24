@@ -13,7 +13,7 @@ async function fits(names: string[]) {
     for (const width of [1512, 1307, 1000, 800, 390]) {
       await page.setViewportSize({ width, height: 800 });
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      assert.equal(extra, 0, `${name} scrolls sideways at ${width}`);
+      assert.ok(extra <= 0, `${name} scrolls sideways at ${width}`);
     }
     await page.close();
   }
@@ -62,7 +62,7 @@ test('the welcome page offers an account, or your ads once signed in', async () 
   const page = await b.open('welcome.html');
   await page.getByRole('link', { name: 'See my ads' }).waitFor();
   assert.equal(await page.getByRole('link', { name: 'Create account' }).isVisible(), false);
-  await ask(page, { type: 'signOut' });
+  await ask(page, { type: 'signOut' }).catch(() => {}); // the page reloads itself, perhaps before the answer arrives
   await page.getByRole('link', { name: 'Create account' }).waitFor();
   assert.match((await page.getByRole('link', { name: 'Sign in' }).getAttribute('href'))!, /signin/);
   await page.close();

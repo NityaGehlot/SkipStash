@@ -66,9 +66,11 @@ export function connectCloud() {
     },
     async saveAd(uid: string, ad: CapturedAd) {
       const id = await adId(ad);
-      await runTransaction(db, async t => {
+      return runTransaction(db, async t => {
         const old = await t.get(adDoc(uid, id));
-        t.set(adDoc(uid, id), mergeAd(old.exists() ? (old.data() as SavedAd) : null, ad, id));
+        const saved = mergeAd(old.exists() ? (old.data() as SavedAd) : null, ad, id);
+        t.set(adDoc(uid, id), saved);
+        return saved;
       });
     },
     listAds: async (uid: string) => (await getDocs(query(adsOf(uid), orderBy('lastSeen', 'desc')))).docs.map(d => d.data() as SavedAd),

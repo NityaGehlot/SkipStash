@@ -2,7 +2,7 @@ import { toCsv } from './csv.ts';
 import { confirmDelete, explainPictures } from './dialog.ts';
 import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
 import type { SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, linkToSite, openAccount, run, savingSwitch, signOut } from './ui.ts';
+import { $, accountMenu, ask, el, linkToSite, openAccount, remembered, run, savingSwitch, signOut } from './ui.ts';
 
 const note = $('note');
 let clearing: ReturnType<typeof setTimeout>;
@@ -101,10 +101,7 @@ $('withPassword').onsubmit = async e => {
 };
 
 linkToSite();
-void run(null, note, async () => {
-  const { email, hasPassword } = await openAccount(() => deleting);
-  $('signedOut').hidden = email !== null;
-  if (email === null) return;
+function showAccount(email: string, hasPassword: boolean) {
   accountMenu(email, note);
   for (const id of ['signedIn', 'stash']) $(id).hidden = false;
   links.find(a => a.hash === '#stash')!.hidden = false;
@@ -114,8 +111,20 @@ void run(null, note, async () => {
   $('withGoogle').hidden = hasPassword;
   $('signOutHere').onclick = () => run($('signOutHere'), note, signOut);
   $('reset').onclick = () => act($('reset'), async () => { await ask({ type: 'resetPassword', email }); return `Check ${email} for a link.`; });
-  turn($('pictures'), await picturesOn());
+}
+void run(null, note, async () => {
+  const [known, on] = await Promise.all([remembered(), picturesOn()]);
+  turn($('pictures'), on);
   $('pictures').removeAttribute('disabled');
+  if (known) showAccount(known.account.email, known.account.hasPassword);
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
+  const { email, hasPassword } = await openAccount(() => deleting);
+  $('signedOut').hidden = email !== null;
+  if (email === null) {
+    for (const id of ['signedIn', 'stash', 'menu']) $(id).hidden = true;
+    links.find(a => a.hash === '#stash')!.hidden = true;
+    return;
+  }
+  showAccount(email, hasPassword);
   await savingSwitch($('saving'), note);
 });

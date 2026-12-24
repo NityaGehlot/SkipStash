@@ -4,23 +4,29 @@ import { explainPictures } from './dialog.ts';
 import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, goSignIn, icon, openAccount, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, ask, el, goSignIn, icon, openAccount, remembered, run, savingSwitch } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
 
 let entries: Entry[] = [];
-let tab: Tab = 'forYou';
+let tab = (sessionStorage.getItem('tab') ?? 'forYou') as Tab;
 let topic = '';
 const search = $<HTMLInputElement>('search');
 const note = $('note');
 const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role=tab]')];
 
-const EMPTY: Record<Tab, string> = {
-  forYou: 'No matches yet. Add more interests, or look under Everything else.',
-  rest: 'Every saved ad matches your interests.',
-  favorites: 'No favorites yet. Press the star on an ad to keep it here.',
+type Empty = { title: string; text: string; press?: string; go?: string | (() => void) };
+const EMPTY: Record<Tab, Empty> = {
+  forYou: { title: 'No matches yet', text: 'Pick more interests and matching ads will show up here.', press: 'Choose interests', go: 'interests.html' },
+  rest: { title: 'Nothing left over', text: 'Every saved ad matches your interests.', press: 'See ads for you', go: () => openTab('forYou') },
+  favorites: { title: 'No favorites yet', text: 'Press the star on an ad to keep it here.' },
 };
+function showEmpty({ title, text, press, go }: Empty) {
+  $('empty').replaceChildren(el('h2', { textContent: title }), el('p', { textContent: text }));
+  if (typeof go === 'string') $('empty').append(el('a', { className: 'button primary', href: go, textContent: press }));
+  else if (go) $('empty').append(el('button', { className: 'primary', textContent: press, onclick: go }));
+}
 
 /** Runs an action, then clears its message after a few seconds. */
 let clearing: ReturnType<typeof setTimeout>;
@@ -44,24 +50,33 @@ function iconButton(name: string, label: string, className: string) {
   return button;
 }
 
+/** Takes the ad away at once, and puts it back if that fails or the person presses Undo. */
 async function remove(entry: Entry, tile: HTMLElement) {
   const { ad } = entry;
+  const putBack = () => {
+    entries = [...entries.filter(e => e.ad.id !== ad.id), entry].sort((a, b) => b.ad.lastSeen - a.ad.lastSeen);
+    show();
+  };
+  const problem = ask({ type: 'deleteAd', id: ad.id }).then(() => null, e => e as Error);
+  const undo = el('button', { textContent: 'Undo' });
+  let undone = false;
+  undo.onclick = () => {
+    undone = true;
+    putBack();
+    void act(undo, async () => { if (!(await problem)) await ask({ type: 'restoreAd', ad }); });
+  };
   await act(null, async () => {
-    await ask({ type: 'deleteAd', id: ad.id });
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      await tile.animate({ opacity: 0, transform: 'scale(.9)' }, { duration: 160, easing: 'ease-in' }).finished;
-    entries = entries.filter(e => e !== entry);
+      await tile.animate({ opacity: 0, transform: 'scale(.96)' }, { duration: 110, easing: 'ease-in' }).finished;
+    entries = entries.filter(e => e.ad.id !== ad.id);
     show();
     return 'Deleted';
   });
-  if (entries.includes(entry)) return; // it failed, and the message says why
-  const undo = el('button', { textContent: 'Undo' });
-  undo.onclick = () => act(undo, async () => {
-    await ask({ type: 'restoreAd', ad });
-    entries = [...entries, entry].sort((a, b) => b.ad.lastSeen - a.ad.lastSeen);
-    show();
-  });
   note.append(undo);
+  const failed = await problem;
+  if (!failed || undone) return;
+  putBack();
+  await act(null, async () => { throw failed; });
 }
 
 function card(entry: Entry): HTMLElement {
@@ -72,11 +87,16 @@ function card(entry: Entry): HTMLElement {
 
   const favorite = iconButton('star', 'Favorite', 'star');
   favorite.setAttribute('aria-pressed', String(ad.favorite));
-  favorite.onclick = () => act(favorite, async () => {
-    await ask({ type: 'setFavorite', id: ad.id, favorite: !ad.favorite });
-    ad.favorite = !ad.favorite;
-    show();
-  });
+  favorite.onclick = () => {
+    const want = !ad.favorite;
+    const set = (on: boolean) => {
+      ad.favorite = on;
+      favorite.setAttribute('aria-pressed', String(on));
+      if (tab === 'favorites') show(); else showTabs();
+    };
+    set(want); // at once, and back again if it can't be saved
+    void act(null, async () => { try { await ask({ type: 'setFavorite', id: ad.id, favorite: want }); } catch (e) { set(!want); throw e; } });
+  };
   const bin = iconButton('trash', 'Delete', 'remove');
   const picture = poster(title, from || title, ad.image);
   if (pictures && ad.link) {
@@ -86,12 +106,12 @@ function card(entry: Entry): HTMLElement {
   favorite.style.setProperty('--fg', picture.style.getPropertyValue('--fg'));
 
   const seen = `Seen ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
-  const about = el('div', {});
-  if (ad.link) about.append(el('p', { className: 'from' }, el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', textContent: `Visit ${host}` })));
+  const about = el('div', { className: 'about' });
+  if (ad.link) about.append(el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', title: `Visit ${host}`, ariaLabel: `Visit ${host}` }, host, icon('out')));
   else if (from) about.append(el('p', { className: 'from', textContent: from }));
   about.append(el('p', { className: 'hint', textContent: seen }));
 
-  const tile = el('article', { className: 'ad' }, picture, favorite, el('div', { className: 'about' }, about, bin));
+  const tile = el('article', { className: 'ad' }, picture, about, el('div', { className: 'actions' }, bin, favorite));
   bin.onclick = () => remove(entry, tile);
   return tile;
 }
@@ -148,7 +168,7 @@ function showTopics(here: Entry[]) {
 
 function show() {
   nearby.disconnect();
-  $('stash').hidden = entries.length === 0;
+  $('stash').hidden = $('searchBox').hidden = entries.length === 0;
   const here = inTab(tab);
   showTabs();
   showTopics(here);
@@ -158,25 +178,46 @@ function show() {
     [e.ad.title, e.ad.advertiser, e.ad.link].join(' ').toLowerCase().includes(words));
   $('list').replaceChildren(...found.map(card));
   $('empty').hidden = found.length > 0;
-  $('empty').textContent = !entries.length
-    ? 'Nothing here yet. Watch YouTube as usual, and skipped video ads will show up here.'
-    : here.length ? 'No ads match your search.' : EMPTY[tab];
+  if (found.length) return;
+  showEmpty(!entries.length
+    ? { title: 'Nothing here yet', text: 'Watch YouTube as usual. Skipped video ads will show up here.', press: 'Open YouTube', go: 'https://www.youtube.com/' }
+    : here.length ? { title: 'No ads match', text: 'Try another word or topic.', press: 'Clear filters', go: () => { search.value = topic = ''; show(); } } : EMPTY[tab]);
+}
+function openTab(to: Tab) {
+  tab = to;
+  sessionStorage.setItem('tab', to); // so coming back to this page keeps your place
+  show();
+}
+
+/** Shows these ads, unless they are already on screen. */
+let onScreen = '';
+function showAds(ads: SavedAd[], prefs: Preferences) {
+  const { topics, keywords } = prefs;
+  const now = JSON.stringify([ads, topics, keywords, pictures]);
+  if (now === onScreen) return;
+  onScreen = now;
+  entries = ads.map(ad => ({ ad: { ...ad }, ...matchAd(ad, prefs) }));
+  show();
 }
 
 async function load() {
   const { waiting } = await ask<{ waiting: number }>({ type: 'sendWaiting' }); // anything seen while offline
   const [{ ads }, { prefs }] = await Promise.all([ask<{ ads: SavedAd[] }>({ type: 'listAds' }), ask<{ prefs: Preferences }>({ type: 'getPrefs' })]);
-  entries = ads.map(ad => ({ ad, ...matchAd(ad, prefs) }));
   pictures = await picturesOn();
   if (pictures) await keepOnly(new Set(ads.flatMap(a => a.link ?? [])));
-  show();
+  showAds(ads, prefs);
   await showPictureChoice();
   if (waiting) throw new Error(`${waiting} skipped ${waiting === 1 ? 'ad is' : 'ads are'} still waiting to be saved. Press Refresh to try again.`);
 }
 
-tabs.forEach(t => (t.onclick = () => { tab = t.dataset.tab as Tab; show(); }));
+tabs.forEach(t => (t.onclick = () => openTab(t.dataset.tab as Tab)));
+document.addEventListener('keydown', e => { // like YouTube, / goes to the search box
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || document.activeElement instanceof HTMLInputElement) return;
+  e.preventDefault();
+  search.focus();
+});
 search.oninput = show;
-document.fonts.ready.then(showTabs);
+document.fonts.ready.then(() => { showTabs(); setTimeout(() => tabs[0].parentElement!.classList.add('ready'), 100); }); // the first time, the mark is simply there
 window.addEventListener('resize', showTabs);
 
 $('refresh').onclick = async () => {
@@ -197,13 +238,20 @@ chrome.storage.onChanged.addListener((changes, area) => {
 
 void run(null, note, async () => {
   try {
+    const [known, on] = await Promise.all([remembered(), picturesOn()]);
+    pictures = on;
+    if (known) {
+      accountMenu(known.account.email, note);
+      $('heading').hidden = $('refresh').hidden = false;
+      if (known.stash?.ads.length && known.prefs?.uid === known.stash.uid) showAds(known.stash.ads, known.prefs);
+    }
     const { email } = await openAccount();
     if (email === null) return goSignIn();
     accountMenu(email, note);
     $('heading').hidden = $('refresh').hidden = false;
     await Promise.all([savingSwitch($('saving'), note), load()]);
   } catch (e) {
-    $('empty').hidden = true;
+    if (!entries.length) $('empty').hidden = true;
     throw e;
   }
 });

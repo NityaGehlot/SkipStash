@@ -1,6 +1,6 @@
 // Small helpers shared by the popup and pages.
 import { SITE } from './site.ts';
-import type { Preferences } from './types.ts';
+import type { Preferences, Stash } from './types.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -11,7 +11,6 @@ export async function openAccount(staying: () => boolean = () => false): Promise
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.signedIn && !leaving && !staying()) location.reload();
   });
-  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); }); // Back can show an old copy of the page
   const status = await ask<Status>({ type: 'status' });
   account = status.uid ?? undefined;
   return status;
@@ -22,6 +21,14 @@ export async function ask<T = object>(msg: object): Promise<T> {
   const r = await chrome.runtime.sendMessage(account ? { ...msg, uid: account } : msg);
   if (r?.error) throw new Error(r.error);
   return r as T;
+}
+
+/** What was true when a page was last open, read in an instant so pages needn't start empty. The cloud has the last word. */
+export async function remembered() {
+  const kept = await chrome.storage.local.get(['signedIn', 'account', 'stash', 'prefs', 'saving']) as {
+    signedIn?: boolean; account?: { email: string; hasPassword: boolean }; stash?: Stash; prefs?: Preferences & { uid: string }; saving?: boolean;
+  };
+  return kept.signedIn && kept.account ? { ...kept, account: kept.account } : null;
 }
 
 export type Status = { configured: boolean; email: string | null; uid: string | null; hasPassword: boolean };
@@ -38,6 +45,7 @@ const ICONS: Record<string, string> = {
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   remove: 'M7 7l10 10M17 7 7 17',
   stash: 'M4 13v4a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-4M9 4v8l6-4Z',
+  out: 'M8 16 16.500 7.500M9.500 7H17v7.500',
   heart: 'M12 20S4 15 4 9.500A4.200 4.200 0 0 1 12 7a4.200 4.200 0 0 1 8 2.500C20 15 12 20 12 20Z',
 };
 export function icon(name: string, svg: Element = document.createElementNS('http://www.w3.org/2000/svg', 'svg')): Element {
@@ -73,10 +81,12 @@ export async function signOut() {
 /** The round account button at the top of each page: who is signed in, and signing out. */
 export function accountMenu(email: string, note: HTMLElement) {
   const menu = $<HTMLDetailsElement>('menu');
+  const drawn = !menu.hidden;
   menu.querySelector('summary')!.textContent = email[0].toUpperCase();
   $('who').textContent = email;
   menu.hidden = false;
   $('signOut').onclick = () => run($('signOut'), note, signOut);
+  if (drawn) return;
   document.addEventListener('click', e => { if (!menu.contains(e.target as Node)) menu.open = false; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
 }
@@ -130,8 +140,9 @@ export async function savingSwitch(button: HTMLElement, note: HTMLElement) {
       await ask({ type: 'setSaving', saving: on });
       show(on);
     });
-  show((await ask<{ prefs: Preferences }>({ type: 'getPrefs' })).prefs.saving);
+  show((await chrome.storage.local.get('saving')).saving !== false);
   button.removeAttribute('disabled');
+  show((await ask<{ prefs: Preferences }>({ type: 'getPrefs' })).prefs.saving); // perhaps changed on another computer
 }
 
 /** Points out YouTube tabs that need a refresh before SkipStash works in them, for as long as there are any. */

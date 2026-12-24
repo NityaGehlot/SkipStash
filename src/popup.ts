@@ -1,4 +1,4 @@
-import { $, ask, linkToSite, run, savingSwitch, type Status, watchOldTabs } from './ui.ts';
+import { $, ask, linkToSite, remembered, run, savingSwitch, type Status, watchOldTabs } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
@@ -16,11 +16,16 @@ toggle.onclick = async () => {
   showEnabled(on);
 };
 
+function drawAccount(email: string | null) {
+  $('signedOut').hidden = email !== null;
+  $('signedIn').hidden = email === null;
+  $('who').textContent = email ?? '';
+}
 async function showAccount() {
+  const known = await remembered();
+  if (known) drawAccount(known.account.email);
   const s = await ask<Status>({ type: 'status' });
-  $('signedOut').hidden = s.email !== null;
-  $('signedIn').hidden = s.email === null;
-  $('who').textContent = s.email ?? '';
+  drawAccount(s.email);
   if (s.email !== null) await savingSwitch($('saving'), note);
 }
 

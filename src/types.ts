@@ -10,4 +10,7 @@ export type SavedAd = Omit<CapturedAd, 'seenAt'> & {
   favorite: boolean;
 };
 
+/** The copy of the saved ads kept on this computer. */
+export type Stash = { uid: string; ads: SavedAd[] };
+
 export type Preferences = { topics: string[]; keywords: string[]; blocked: string[]; /** Whether skipped ads are saved. */ saving: boolean };

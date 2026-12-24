@@ -4,16 +4,35 @@ import { isBlocked } from './match.ts';
 import { createQueue, line } from './queue.ts';
 import { SITE } from './site.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
-import type { CapturedAd, Preferences, SavedAd } from './types.ts';
+import type { CapturedAd, Preferences, SavedAd, Stash } from './types.ts';
 
 const cloud = connectCloud();
 const queue = createQueue(chrome.storage.local);
 let closing = false; // while an account is being deleted, save nothing
 
 // The YouTube script reads this to know whether to collect ad details.
-const setSignedIn = (signedIn: boolean) => chrome.storage.local.set({ signedIn });
+async function setSignedIn(signedIn: boolean) {
+  await chrome.storage.local.set({ signedIn });
+  if (!signedIn) await chrome.storage.local.remove(['account', 'stash']);
+}
 if (cloud) cloud.onUser(uid => { setSignedIn(uid !== null); if (uid) void sendWaiting(uid); });
 else void setSignedIn(false);
+
+/** Keeps a copy of the saved ads on this computer, so My Ads can show them at once. It follows every change made here. */
+const stashLine = line();
+const keepStash = (uid: string, change: (old: SavedAd[]) => SavedAd[]) => stashLine(async () => {
+  const { stash } = await chrome.storage.local.get('stash') as { stash?: Stash };
+  if (stash?.uid === uid) await chrome.storage.local.set({ stash: { uid, ads: change(stash.ads) } satisfies Stash });
+});
+const listAds = (uid: string) => stashLine(async () => {
+  const ads = await cloud!.listAds(uid);
+  const { signedIn } = await chrome.storage.local.get('signedIn');
+  // Signed out while this was loading? Then keep nothing.
+  if (signedIn) await chrome.storage.local.set({ stash: { uid, ads } satisfies Stash });
+  return ads;
+});
+const newestFirst = (ads: SavedAd[]) => ads.sort((a, b) => b.lastSeen - a.lastSeen);
+const putAd = (uid: string, ad: SavedAd) => keepStash(uid, old => newestFirst([ad, ...old.filter(a => a.id !== ad.id)]));
 
 /** Reading and changing interests take turns, so an old answer can never overwrite a newer choice. */
 const prefsLine = line();
@@ -42,7 +61,7 @@ async function sendWaiting(uid: string, known?: Preferences) {
   await queue.drain(uid, async ad => {
     if (closing) return;
     if (isBlocked(ad, prefs.blocked)) return;
-    await cloud!.saveAd(uid, ad);
+    await putAd(uid, await cloud!.saveAd(uid, ad));
   });
 }
 
@@ -108,8 +127,12 @@ async function answer(msg: any): Promise<object> {
   }
   if (msg.type === 'status') {
     const user = await cloud?.user();
-    if (user) await setSignedIn(true); // YouTube must agree with what the popup and pages show
-    return { configured: cloud !== null, email: user?.email ?? null, uid: user?.uid ?? null, hasPassword: user?.providerData.some(p => p.providerId === 'password') ?? false };
+    const hasPassword = user?.providerData.some(p => p.providerId === 'password') ?? false;
+    if (user) {
+      await setSignedIn(true); // YouTube must agree with what the popup and pages show
+      await chrome.storage.local.set({ account: { email: user.email, hasPassword } }); // for pages to show at once next time
+    }
+    return { configured: cloud !== null, email: user?.email ?? null, uid: user?.uid ?? null, hasPassword };
   }
   if (!cloud) throw { code: 'not-configured' };
   const email = String(msg.email ?? '').trim();
@@ -127,15 +150,18 @@ async function answer(msg: any): Promise<object> {
   if (msg.uid !== undefined && msg.uid !== uid) throw { code: 'account-changed' };
   switch (msg.type) {
     case 'signOut': await cloud.signOut(); await chrome.storage.local.remove('pictures'); await setSignedIn(false); return {};
-    case 'restoreAd': await cloud.restoreAd(uid, msg.ad as SavedAd); return {};
-    case 'listAds': return { ads: await cloud.listAds(uid) };
-    case 'setFavorite': await cloud.setFavorite(uid, String(msg.id), msg.favorite === true); return {};
-    case 'deleteAd': await cloud.deleteAd(uid, String(msg.id)); return {};
-    case 'deleteAll': await queue.clear(uid); await cloud.deleteAllAds(uid); return {};
+    case 'restoreAd': await cloud.restoreAd(uid, msg.ad as SavedAd); await putAd(uid, msg.ad as SavedAd); return {};
+    case 'listAds': return { ads: await listAds(uid) };
+    case 'setFavorite':
+      await cloud.setFavorite(uid, String(msg.id), msg.favorite === true);
+      await keepStash(uid, old => old.map(a => (a.id === msg.id ? { ...a, favorite: msg.favorite === true } : a)));
+      return {};
+    case 'deleteAd': await cloud.deleteAd(uid, String(msg.id)); await keepStash(uid, old => old.filter(a => a.id !== msg.id)); return {};
+    case 'deleteAll': await queue.clear(uid); await cloud.deleteAllAds(uid); await keepStash(uid, () => []); return {};
     case 'getPrefs': return { prefs: await freshPrefs(uid) };
     case 'setPrefs': return changePrefs(uid, old => ({ ...cleanPrefs(msg.prefs), saving: old.saving }));
     case 'setSaving': return changePrefs(uid, old => ({ ...old, saving: msg.saving === true }));
-    case 'sendWaiting': await sendWaiting(uid); return { waiting: await queue.count(uid) };
+    case 'sendWaiting': if (await queue.count(uid)) await sendWaiting(uid); return { waiting: await queue.count(uid) };
     case 'deleteAccount': await cloud.confirmPassword(password); await closeAccount(uid); return {};
     case 'deleteGoogleAccount': await cloud.confirmGoogle(String(msg.token)); await closeAccount(uid); return {};
   }

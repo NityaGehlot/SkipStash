@@ -45,7 +45,8 @@ test('ads are sorted under the right tab, newest first', async () => {
 test('changing interests re-sorts ads already saved', async () => {
   await ask(page, { type: 'setPrefs', prefs: { topics: [], keywords: ['odd co'], blocked: [] } });
   await page.reload();
-  await page.locator('.ad').first().waitFor();
+  await page.getByRole('tab', { name: 'Everything else', selected: true }).waitFor(); // your place is kept
+  await tab('For you');
   assert.deepEqual(await cards(), ['<img src=x onerror="window.hacked=1">']);
 });
 test('search and topic filter narrow the list', async () => {
@@ -125,7 +126,30 @@ test('a deleted ad can be brought back with Undo', async () => {
   await page.locator('.ad', { hasText: 'Yoga' }).waitFor({ state: 'detached' });
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.locator('.ad', { hasText: 'Yoga' }).waitFor();
-  assert.deepEqual((await ask(page, { type: 'listAds' })).ads, before);
+  let now: any[] = [];
+  for (let i = 0; i < 30 && now.length !== before.length; i++) { await page.waitForTimeout(100); now = (await ask(page, { type: 'listAds' })).ads; }
+  assert.deepEqual(now, before);
+});
+test('saved ads show without waiting for the cloud, and changes that fail are taken back', async () => {
+  const p = await b.context.newPage();
+  await p.addInitScript(() => { // a cloud that never lists anything, and refuses every change
+    const runtime = (globalThis as any).chrome?.runtime, real = runtime?.sendMessage;
+    if (real) runtime.sendMessage = async (m: any) => {
+      if (['status', 'getPrefs'].includes(m.type)) return real.call(runtime, m);
+      return ['setFavorite', 'deleteAd'].includes(m.type) ? { error: 'Can’t connect.' } : new Promise(() => {});
+    };
+  });
+  await p.goto(b.base + 'ads.html');
+  await p.getByRole('tab', { name: 'Everything else' }).click();
+  const yoga = p.locator('.ad', { hasText: 'Yoga' });
+  await yoga.waitFor();
+  await yoga.getByRole('button', { name: 'Favorite' }).click();
+  await p.getByText('Can’t connect.').waitFor();
+  assert.equal(await yoga.locator('[aria-pressed=true]').count(), 0);
+  await yoga.getByRole('button', { name: 'Delete' }).click();
+  await p.waitForTimeout(500);
+  await yoga.waitFor(); // back again
+  await p.close();
 });
 test('favorite and delete are remembered', async () => {
   await page.locator('.ad', { hasText: 'Acme' }).getByRole('button', { name: 'Favorite' }).click();
@@ -165,6 +189,8 @@ test('a tab left open from one account cannot touch another account', async () =
   await page.getByLabel('Account menu').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  const kept = await b.worker.evaluate(() => (globalThis as any).chrome.storage.local.get(['stash', 'account']));
+  assert.deepEqual(kept, {}); // signing out leaves no ads or email address behind
   page = (await signUp(b.open)).page;
   for (const type of ['deleteAll', 'setPrefs', 'deleteAd', 'restoreAd', 'setFavorite', 'deleteAccount'])
     assert.match((await ask(page, { type, uid: old })).error ?? '', /different account/, type);

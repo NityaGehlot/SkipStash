@@ -52,6 +52,28 @@ test('interests survive a reload', async () => {
   assert.deepEqual((await ask(page, { type: 'getPrefs' })).prefs, { topics: ['tech'], keywords: ['lego', 'board games'], blocked: ['Bolt'], saving: true });
   for (const word of ['lego', 'board games', 'Bolt']) await page.getByRole('button', { name: `Remove ${word}` }).waitFor();
 });
+test('choices made before the cloud answers are kept, along with newer ones from another computer', async () => {
+  const page = await b.context.newPage();
+  await page.addInitScript(() => { // the cloud answers late, with interests changed elsewhere meanwhile
+    const runtime = (globalThis as any).chrome?.runtime, real = runtime?.sendMessage;
+    if (real) runtime.sendMessage = async (m: any) => {
+      const answer = await real.call(runtime, m);
+      if (m.type !== 'getPrefs' || (globalThis as any).late) return answer;
+      await new Promise(go => { (globalThis as any).late = go; });
+      return { prefs: { ...answer.prefs, topics: ['tech', 'home'], keywords: ['board games', 'kites'] } };
+    };
+  });
+  await page.goto(b.base + 'interests.html');
+  await page.getByLabel('Travel', { exact: true }).check();
+  await page.getByLabel('Your own keywords').fill('chess');
+  await page.getByLabel('Your own keywords').press('Enter');
+  await page.waitForFunction(() => (globalThis as any).late);
+  await page.evaluate(() => (globalThis as any).late());
+  await page.getByText('Saved', { exact: true }).waitFor();
+  const { prefs } = await ask(page, { type: 'getPrefs' });
+  assert.deepEqual([prefs.topics, prefs.keywords], [['tech', 'travel', 'home'], ['board games', 'kites', 'chess']]);
+  await page.close();
+});
 test('a choice that could not be saved says so, and can be tried again', async () => {
   const page = await b.open('interests.html');
   await page.getByLabel('Cars', { exact: true }).waitFor();

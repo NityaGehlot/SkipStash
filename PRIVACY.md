@@ -26,4 +26,7 @@ makes your computer visit the web pages of your saved ads to find a picture, wit
 and your IP address, as with any website, but not who you are or that it came from a saved ad. SkipStash uses the permission for
 nothing else. The picture addresses are kept only on your computer, and turning pictures off removes them and the permission.
 
+So that pages open quickly, your computer also keeps a copy of your saved ads, interests and email address. Signing out removes
+your saved ads and email address from it.
+
 You can delete single ads in My Ads. In Settings you can download or delete all of them, and delete your whole account.

@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width">
   <title>My Ads, SkipStash</title>
   <link rel="icon" href="icon48.png">
+  <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="ui.css">
   <script src="theme.js"></script>
 </head>
@@ -27,9 +29,14 @@
     </header>
     <div id="heading" class="heading" hidden>
       <h1>My Ads</h1>
+      <div id="searchBox" class="search" hidden>
+        <svg class="icon" data-icon="search"></svg>
+        <label class="hidden-label" for="search">Search</label>
+        <input id="search" type="search" placeholder="Search your ads" title="Press / to search">
+      </div>
       <div class="setting">
-        <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
-        <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
+        <div><h2>Save skipped ads</h2><p id="savingHint" class="hidden-label"></p></div>
+        <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" aria-describedby="savingHint" disabled></button>
       </div>
     </div>
     <div id="stash" hidden>
@@ -39,26 +46,20 @@
           <button role="tab" data-tab="rest" aria-selected="false">Everything else <span></span></button>
           <button role="tab" data-tab="favorites" aria-selected="false">Favorites <span></span></button>
         </div>
-        <div class="search">
-          <svg class="icon" data-icon="search"></svg>
-          <label class="hidden-label" for="search">Search</label>
-          <input id="search" type="search" placeholder="Search your ads">
+        <div id="filter" class="filter" hidden>
+          <div id="topics" class="chips" role="group" aria-label="Filter by topic"></div>
         </div>
-      </div>
-      <div id="filter" class="filter" hidden>
-        <span id="filterName">Filter by topic</span>
-        <div id="topics" class="chips" role="group" aria-labelledby="filterName"></div>
       </div>
       <div id="offer" class="offer" hidden>
         <div>
           <h2>See each company’s picture</h2>
-          <p class="hint">SkipStash can show a picture from the company’s website instead of a color. You can turn it off again in Settings.</p>
+          <p class="hint">Show a picture from the company’s website instead of a color.</p>
         </div>
         <button id="allow" class="primary">Show pictures</button><button id="notNow">Not now</button>
       </div>
       <div id="list"></div>
     </div>
-    <p id="empty" class="empty">Opening your stash…</p>
+    <div id="empty" class="empty"><p class="opening">Opening your stash…</p></div>
     <div class="toast"><p id="note" class="note" role="status"></p></div>
   </main>
   <script src="ads.js"></script>
