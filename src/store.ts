@@ -43,6 +43,7 @@ export function cleanPrefs(raw: any): Preferences {
 }
 
 const MESSAGES: Record<string, string> = {
+  'no-update-check': 'Couldn’t check for a newer version. Please try again later.',
   'auth/invalid-credential': 'That email and password don’t match an account. If you signed up with Google, use that button instead.',
   'auth/wrong-password': 'That email and password don’t match an account. If you signed up with Google, use that button instead.',
   'auth/user-not-found': 'That email and password don’t match an account. If you signed up with Google, use that button instead.',

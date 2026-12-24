@@ -2,7 +2,7 @@ import { toCsv } from './csv.ts';
 import { confirmDelete, explainPictures } from './dialog.ts';
 import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
 import type { SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, linkToSite, openAccount, remembered, run, savingSwitch, signOut } from './ui.ts';
+import { $, accountMenu, ask, el, linkToSite, openAccount, remembered, run, savingSwitch, signOut, watchUpdate } from './ui.ts';
 
 const note = $('note');
 let clearing: ReturnType<typeof setTimeout>;
@@ -81,6 +81,13 @@ window.addEventListener('scroll', follow, { passive: true });
 follow();
 
 $('version').textContent = `SkipStash ${chrome.runtime.getManifest().version}`;
+let updateReady = false;
+void watchUpdate(ready => { updateReady = ready; });
+$('checkUpdate').onclick = () => act($('checkUpdate'), async () => {
+  await ask({ type: 'checkForUpdate' });
+  await new Promise(done => setTimeout(done, 100)); // for the notice below to follow
+  return updateReady ? '' : 'You have the newest version.';
+});
 
 // Account
 let deleting = false;

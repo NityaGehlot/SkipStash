@@ -1,5 +1,6 @@
 // Runs on youtube.com: finds the player and skips its ads.
 import type { CapturedAd } from './types.ts';
+import { CHECK_EVERY } from './update.ts';
 import { PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
@@ -78,6 +79,6 @@ function attach() {
 attach();
 setInterval(attach, 500);
 
-// Lets the background worker tell which YouTube tabs SkipStash is working in.
+// Lets the background worker tell which YouTube tabs SkipStash is working in, and wakes it for its daily look for a newer version.
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => { if (msg === 'there?') reply(true); });
-if (window === window.top) chrome.storage.local.get('oldTabs').then(s => { if (s.oldTabs) send({ type: 'started' }); });
+if (window === window.top) chrome.storage.local.get(['oldTabs', 'updateCheckedAt']).then(s => { if (s.oldTabs || Date.now() - Number(s.updateCheckedAt ?? 0) > CHECK_EVERY) send({ type: 'started' }); });

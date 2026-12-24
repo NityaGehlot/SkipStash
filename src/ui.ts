@@ -1,5 +1,6 @@
 // Small helpers shared by the popup and pages.
-import { SITE } from './site.ts';
+import { DOWNLOAD, SITE } from './site.ts';
+import { pendingUpdate } from './update.ts';
 import type { Preferences, Stash } from './types.ts';
 
 export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -156,4 +157,29 @@ export async function watchOldTabs(note: HTMLElement, changed: (count: number) =
   });
   $('refreshTabs').onclick = () => run($('refreshTabs'), note, async () => { await ask({ type: 'refreshTabs' }); });
   show((await ask<{ count: number }>({ type: 'oldTabs' })).count);
+}
+
+/** Says when a newer version is ready, and helps to install it. Chrome doesn't let an extension replace its own files. */
+export async function watchUpdate(changed: (pending: boolean) => void = () => {}) {
+  const installed = chrome.runtime.getManifest().version;
+  const show = async () => {
+    const update = await pendingUpdate();
+    const { triedUpdate } = await chrome.storage.local.get('triedUpdate');
+    $('update').hidden = !update;
+    changed(update !== null);
+    if (!update) return;
+    $('updateTitle').textContent = `Version ${update.version} is ready`;
+    $('updateNews').textContent = update.news;
+    // Finish was pressed, yet this is still the old version.
+    $('updateSteps').textContent = triedUpdate === installed
+      ? `Your SkipStash folder still holds version ${installed}. Unzip the download so that its files replace the ones in that folder, then press Finish update.`
+      : 'Download it and unzip it over your SkipStash folder, replacing the old files. Then press Finish update.';
+  };
+  $<HTMLAnchorElement>('updateDownload').href = DOWNLOAD;
+  $('updateFinish').onclick = async () => {
+    await chrome.storage.local.set({ triedUpdate: installed });
+    chrome.runtime.reload(); // starts again from the files in the folder
+  };
+  chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && changes.latest) void show(); });
+  await show();
 }

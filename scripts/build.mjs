@@ -20,6 +20,7 @@ if (emulator) {
 writeFileSync(`${dist}/manifest.json`, JSON.stringify(manifest, null, 2));
 
 cpSync('web/index.html', `${site}/index.html`);
+cpSync('web/version.json', `${site}/version.json`); // the extension looks here for newer versions
 for (const file of ['ui.css', 'icon48.png', 'icon128.png']) cpSync(`static/${file}`, `${site}/${file}`);
 for (const folder of ['fonts', 'topics']) cpSync(`static/${folder}`, `${site}/${folder}`, { recursive: true });
 

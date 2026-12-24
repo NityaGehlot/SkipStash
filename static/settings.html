@@ -125,7 +125,13 @@
             </div>
             <div class="setting">
               <div><h3>Version</h3><p id="version" class="hint"></p></div>
-              <a class="button" href="https://github.com/NityaGehlot/SkipStash#install-it" target="_blank" rel="noopener">Get the latest</a>
+              <button id="checkUpdate">Check for updates</button>
+            </div>
+            <div id="update" class="nudge" hidden>
+              <h3 id="updateTitle"></h3>
+              <p id="updateNews"></p>
+              <p id="updateSteps" class="hint"></p>
+              <div class="pressables"><a id="updateDownload" class="button primary" target="_blank" rel="noopener">Download</a><button id="updateFinish">Finish update</button></div>
             </div>
           </div>
         </section>

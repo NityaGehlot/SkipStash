@@ -21,8 +21,9 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 4. Choose **Load unpacked** and pick the `SkipStash` folder.
 5. SkipStash opens a welcome page. If YouTube was already open, press **Refresh YouTube** there.
 
-**To update**, download it again, replace the folder with the new one, and press the reload arrow on SkipStash in
-the extensions page. If its icon shows a yellow **!**, press it and choose **Refresh YouTube**.
+**To update**: when a new version is ready, SkipStash's icon shows a yellow **!**. Press it, choose **Download**, and unzip the file over your
+SkipStash folder so it replaces the old files. Then press **Finish update** there. If the **!** comes back, press it and choose **Refresh YouTube**.
+SkipStash looks for new versions once a day, and **Settings** → **About** has **Check for updates**.
 
 Skipping works right away, on videos and in Shorts, with no account.
 
@@ -95,6 +96,11 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/popup.ts`, `src/interests.ts`, `src/ads.ts`, `src/settings.ts` | The popup and pages (their HTML, CSS, fonts and pictures are in `static`) |
 
 Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
+
+### Announcing a new version
+
+Raise the version in `manifest.json` and `package.json`. If people should hear about it, also put that version, and a line on what's
+new, in `web/version.json`. Everyone with an older version is then told within about a day. Leave that file alone for small changes.
 
 ### If ads stop being skipped or saved
 

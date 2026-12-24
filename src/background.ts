@@ -4,6 +4,7 @@ import { isBlocked } from './match.ts';
 import { createQueue, line } from './queue.ts';
 import { SITE } from './site.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
+import { CHECK_EVERY, pendingUpdate, readUpdate } from './update.ts';
 import type { CapturedAd, Preferences, SavedAd, Stash } from './types.ts';
 
 const cloud = connectCloud();
@@ -108,11 +109,31 @@ async function oldTabs(): Promise<number[]> {
     return chrome.tabs.sendMessage(t.id, 'there?', { frameId: 0 }).then(() => [], () => [t.id!]);
   }));
   const ids = old.flat();
-  await chrome.action.setBadgeBackgroundColor({ color: '#ffc933' });
-  await chrome.action.setBadgeText({ text: ids.length ? '!' : '' });
   await chrome.storage.local.set({ oldTabs: ids.length }); // the popup and welcome page follow this
+  await showMark();
   return ids;
 }
+/** The mark on the icon: the popup has something to say. */
+async function showMark() {
+  const { oldTabs } = await chrome.storage.local.get('oldTabs');
+  await chrome.action.setBadgeBackgroundColor({ color: '#ffc933' });
+  await chrome.action.setBadgeText({ text: oldTabs || (await pendingUpdate()) ? '!' : '' });
+}
+
+/** Looks on SkipStash's site for a newer version: once a day, or right now when asked to. */
+async function checkForUpdate(now = false) {
+  const { updateCheckedAt = 0 } = await chrome.storage.local.get('updateCheckedAt') as { updateCheckedAt?: number };
+  if (!now && Date.now() - updateCheckedAt < CHECK_EVERY) return;
+  await chrome.storage.local.set({ updateCheckedAt: Date.now() - CHECK_EVERY + 3_600_000 }); // if this fails, try again in an hour
+  const response = await fetch(`${SITE}version.json`, { cache: 'no-cache', credentials: 'omit' });
+  const latest = response.ok && readUpdate(await response.json());
+  if (!latest) throw new Error('No announcement found');
+  await chrome.storage.local.set({ latest, updateCheckedAt: Date.now() }); // the popup and Settings follow this
+  await showMark();
+}
+const checkQuietly = () => void checkForUpdate().catch(() => undefined);
+chrome.runtime.onStartup.addListener(checkQuietly);
+checkQuietly();
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void oldTabs();
   void chrome.storage.local.remove('events'); // the log earlier versions kept for problem reports
@@ -121,6 +142,10 @@ chrome.runtime.onInstalled.addListener(({ reason }) => {
 
 async function answer(msg: any): Promise<object> {
   if (msg.type === 'oldTabs') return { count: (await oldTabs()).length };
+  if (msg.type === 'checkForUpdate') {
+    await checkForUpdate(true).catch(() => { throw { code: 'no-update-check' }; });
+    return {};
+  }
   if (msg.type === 'refreshTabs') {
     await Promise.all((await oldTabs()).map(id => chrome.tabs.reload(id)));
     return {}; // each tab says 'started' once it is back
@@ -175,7 +200,10 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     adSeen(msg.ad).catch(() => undefined).then(() => reply({ ok: true }));
     return true; // keeps the worker awake until the ad is saved
   }
-  if (msg?.type === 'started') return void oldTabs();
+  if (msg?.type === 'started') {
+    checkQuietly();
+    return void oldTabs();
+  }
   if (msg?.type === 'notCollecting') {
     if (!sender.url?.startsWith('https://www.youtube.com/')) return;
     notCollecting().catch(() => undefined).then(() => reply({ ok: true }));

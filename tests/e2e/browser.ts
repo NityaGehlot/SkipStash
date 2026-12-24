@@ -1,12 +1,12 @@
 // Opens a real browser with the test build of SkipStash loaded.
-import { chromium, type BrowserContext, type Page } from 'playwright';
+import { chromium, type BrowserContext, type Page, type Route } from 'playwright';
 import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 
 export const SITE = 'http://127.0.0.1:5050/SkipStash/';
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 
-export async function openBrowser() {
+export async function openBrowser({ route }: { /** Answers the daily look for a newer version. */ route?: (r: Route) => Promise<void> } = {}) {
   const dir = resolve('dist-test');
   const context = await chromium.launchPersistentContext('', {
     channel: 'chromium',
@@ -18,6 +18,7 @@ export async function openBrowser() {
     const file = new URL(r.request().url()).pathname.replace('/SkipStash/', '') || 'index.html';
     return r.fulfill({ contentType: TYPES[extname(file)], body: readFileSync(resolve('site-test', file)) });
   });
+  if (route) await context.route(`${SITE}version.json`, route);
   const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
   const base = new URL('/', worker.url()).href;
   // Installing opens the welcome page.

@@ -123,6 +123,10 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 
 /* Asks for something SkipStash can't do by itself */
 .nudge { display: grid; gap: 12px; justify-items: start; background: color-mix(in srgb, var(--marker) 26%, var(--page)); border-radius: 18px; padding: 16px 18px; }
+.nudge :is(h2, h3) { font: 800 20px/1.2 Anybody, sans-serif; }
+#update { gap: 6px; } #update .hint { color: inherit; font-size: 15px; }
+.pressables { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.rows .nudge { margin-bottom: 18px; }
 .popup .nudge { margin-bottom: 10px; border-radius: 24px; }
 
 /* Pages */

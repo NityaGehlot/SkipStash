@@ -1,4 +1,4 @@
-import { $, ask, linkToSite, remembered, run, savingSwitch, type Status, watchOldTabs } from './ui.ts';
+import { $, ask, linkToSite, remembered, run, savingSwitch, type Status, watchOldTabs, watchUpdate } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
@@ -35,3 +35,4 @@ chrome.storage.local.get(['enabled', 'shorts']).then(s => { shorts = s.shorts !=
 linkToSite();
 void run(null, note, showAccount);
 void watchOldTabs(note);
+void watchUpdate();
