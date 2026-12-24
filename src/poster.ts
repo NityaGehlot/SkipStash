@@ -6,13 +6,20 @@ export const COLORS = [
   ['#ffc933', '#3d2a00'], ['#b9e58a', '#1c3a06'], ['#25407a', '#dbe7ff'], ['#ffb9cf', '#5a0f2c'],
 ];
 
-type Shown = { src: string; logo: boolean };
+/** How a picture sits in its box: a small logo gets room around it, and an unusually tall or wide picture is shown whole. */
+type Fit = 'logo' | 'whole' | 'fill';
+type Shown = { src: string; fit: Fit };
+const BOX = 1200 / 630; // the shape companies are asked to make these pictures in, and that of the box in ui.css
+function fitOf(w: number, h: number): Fit {
+  if (w < 300 || h < 150) return 'logo';
+  return Math.abs(w / h / BOX - 1) < 0.08 ? 'fill' : 'whole';
+}
 const shown = new Map<string, Shown>(); // so redrawing the list doesn't flicker
 
-function put(box: HTMLElement, img: HTMLImageElement, logo: boolean) {
+function put(box: HTMLElement, img: HTMLImageElement, fit: Fit) {
   box.querySelector('img')?.remove();
   box.classList.add('photo');
-  box.classList.toggle('logo', logo);
+  for (const f of ['logo', 'whole']) box.classList.toggle(f, f === fit);
   box.prepend(img);
 }
 const photo = (src: string) => el('img', { src, alt: '', referrerPolicy: 'no-referrer' });
@@ -20,7 +27,7 @@ const photo = (src: string) => el('img', { src, alt: '', referrerPolicy: 'no-ref
 /** Shows a picture already found since the page opened. */
 export function showKnown(box: HTMLElement, link: string): boolean {
   const known = shown.get(link);
-  if (known) put(box, photo(known.src), known.logo);
+  if (known) put(box, photo(known.src), known.fit);
   return known !== undefined;
 }
 
@@ -31,9 +38,9 @@ export async function showPicture(box: HTMLElement, link: string, find: (link: s
     if (!(await img.decode().then(() => true, () => false))) continue;
     const { naturalWidth: w, naturalHeight: h } = img;
     if (w < 32 || h < 32) continue; // a tracking dot, or too small to look good
-    const logo = w < 300 || h < 150;
-    shown.set(link, { src, logo });
-    return put(box, img, logo);
+    const fit = fitOf(w, h);
+    shown.set(link, { src, fit });
+    return put(box, img, fit);
   }
 }
 

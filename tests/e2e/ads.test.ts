@@ -162,6 +162,27 @@ test('favorite and delete are remembered', async () => {
   assert.deepEqual(await cards(), ['Acme Running Shoes']);
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
 });
+test('company pictures are never cut off, whatever their shape', async () => {
+  const uid = (await ask(page, { type: 'status' })).uid;
+  const shapes = { wide: [1200, 630], square: [600, 600], banner: [1500, 500], tiny: [64, 64] };
+  for (const [name, [width, height]] of Object.entries(shapes))
+    await b.context.route(`https://${name}.example/**`, r => r.request().url().endsWith('.svg')
+      ? r.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"/>` })
+      : r.fulfill({ contentType: 'text/html', body: '<meta property="og:image" content="/p.svg">' }));
+  await b.worker.evaluate(({ uid, names }) => (globalThis as any).chrome.storage.local.set({ showPictures: true, queue: names.map((n, i) =>
+    ({ key: n, uid, ad: { title: `Shape ${n}`, link: `https://${n}.example/`, seenAt: Date.now() + i } })) }), { uid, names: Object.keys(shapes) });
+  const p = await b.open('ads.html');
+  await p.getByRole('tab', { name: 'Everything else' }).click();
+  for (const [name, [width, height]] of Object.entries(shapes)) {
+    const img = p.locator('.ad', { hasText: `Shape ${name}` }).locator('.photo img');
+    await img.waitFor();
+    const { fit, w, h } = await img.evaluate(e => ({ fit: getComputedStyle(e).objectFit, w: e.clientWidth, h: e.clientHeight }));
+    assert.ok(fit === 'contain' || Math.abs(w / h - width / height) < 0.02, `${name} is cut off: ${fit} in ${w} by ${h}`);
+    await p.evaluate(id => (globalThis as any).chrome.runtime.sendMessage({ type: 'deleteAd', id }), (await ask(p, { type: 'listAds' })).ads.find((a: any) => a.title === `Shape ${name}`).id);
+  }
+  await p.close();
+  await b.worker.evaluate(() => (globalThis as any).chrome.storage.local.set({ showPictures: false }));
+});
 test('Delete all asks first', async () => {
   const settings = await b.open('settings.html');
   const question = settings.getByRole('dialog', { name: 'Delete every saved ad?' });

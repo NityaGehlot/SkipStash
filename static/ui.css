@@ -181,7 +181,7 @@ html:has(.question[open]) .page { min-height: 100vh; }
 #list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 32px 20px; }
 
 .ad { position: relative; min-width: 0; }
-.poster { container-type: inline-size; aspect-ratio: 16 / 10; border-radius: 20px; padding: 7%; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: var(--bg); color: var(--fg); transition: filter .15s; }
+.poster { container-type: inline-size; aspect-ratio: 1200 / 630; border-radius: 20px; padding: 7%; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: var(--bg); color: var(--fg); transition: filter .15s; }
 .ad:has(.visit:hover) .poster { filter: brightness(.95); }
 [data-theme=dark] .ad:has(.visit:hover) .poster { filter: brightness(1.1); }
 .poster h2 { font: 850 9.4cqi/1.02 Anybody, sans-serif; font-stretch: 92%; letter-spacing: -.015em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: .06em; }
@@ -194,7 +194,7 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .visit { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 2px; }
 .visit svg { width: 18px; height: 18px; color: var(--soft); opacity: 0; transition: opacity .12s; }
 .visit:hover svg, .visit:focus-visible svg { opacity: 1; }
-.visit::after { content: ''; position: absolute; inset: 0 0 auto; aspect-ratio: 16 / 10; border-radius: 20px; }
+.visit::after { content: ''; position: absolute; inset: 0 0 auto; aspect-ratio: 1200 / 630; border-radius: 20px; }
 .visit:focus-visible { outline: none; }
 .visit:focus-visible::after { outline: 3px solid var(--marker); outline-offset: 3px; }
 /* What you can do with an ad. Delete waits until you point at the ad, or move to it with the keyboard */
@@ -251,7 +251,8 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .offer > div { flex: 1; } .offer h2 { font-size: 16px; } .offer .hint { font-size: 15px; }
 .offer > button { flex: none; } .offer #notNow { background: none; }
 .poster.photo { position: relative; padding: 0; aspect-ratio: auto; justify-content: flex-start; background: none; color: var(--ink); border-radius: 0; overflow: visible; }
-.poster.photo img { width: 100%; height: auto; aspect-ratio: 16 / 10; flex: none; margin: 0; border-radius: 20px; object-fit: cover; background: var(--wash); outline: 1px solid var(--line); outline-offset: -1px; animation: appear .15s; }
+.poster.photo img { width: 100%; height: auto; aspect-ratio: 1200 / 630; flex: none; margin: 0; border-radius: 20px; object-fit: cover; background: var(--wash); outline: 1px solid var(--line); outline-offset: -1px; animation: appear .15s; }
+.poster.whole img { object-fit: contain; }
 .poster.logo img { object-fit: contain; padding: 9% 20%; }
 .poster.photo h2 { padding: 10px 4px 0; font: 700 16px/1.35 Figtree, sans-serif; letter-spacing: 0; -webkit-line-clamp: 2; }
 .ad:has(.photo) .about { padding-top: 2px; } .ad:has(.photo) :is(.visit, .from) { font-size: 14px; font-weight: 500; color: var(--soft); }
