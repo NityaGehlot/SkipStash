@@ -3,7 +3,7 @@ import { allowPictures, keepOnly, picturesFor, picturesOn, retryMissing, stopPic
 import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
-import { $, accountMenu, ask, el, icon, linkToSite, openAccount, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, ask, el, goSignIn, icon, openAccount, run, savingSwitch } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
@@ -105,31 +105,18 @@ const nearby = new IntersectionObserver(seen => {
   }
 }, { rootMargin: '300px' });
 
-/** Offers company pictures until the person has said yes or no. The account menu can change it later. */
+/** Offers company pictures until the person has said yes or no. Settings can change it later. */
 async function showPictureChoice() {
   const { showPictures } = await chrome.storage.local.get('showPictures');
-  $('pictures').textContent = pictures ? 'Hide company pictures' : 'Show company pictures';
-  $('pictures').hidden = entries.length === 0;
   $('offer').hidden = pictures || showPictures === false || !entries.some(e => e.ad.link);
 }
-const turnOn = (button: HTMLElement) => act(button, async () => {
+$('allow').onclick = () => act($('allow'), async () => {
   if (!(await allowPictures())) return 'Your browser didn’t allow it, so ads keep their colors.';
-  pictures = true;
-  show();
-  await showPictureChoice();
 });
-$('allow').onclick = () => turnOn($('allow'));
 $('notNow').onclick = () => act($('notNow'), async () => {
   await stopPictures();
-  await showPictureChoice();
-  return 'You can turn pictures on later from your account button.';
+  return 'You can turn pictures on later in Settings.';
 });
-$('pictures').onclick = () => {
-  $<HTMLDetailsElement>('menu').open = false;
-  if (!pictures) return void turnOn($('pictures'));
-  void act($('pictures'), async () => { await stopPictures(); pictures = false; show(); await showPictureChoice(); });
-};
-
 const inTab = (t: Tab) => entries.filter(e => (t === 'favorites' ? e.ad.favorite : e.forYou === (t === 'forYou')));
 
 function showTabs() {
@@ -160,7 +147,7 @@ function showTopics(here: Entry[]) {
 
 function show() {
   nearby.disconnect();
-  $('stash').hidden = $('deleteAll').hidden = entries.length === 0;
+  $('stash').hidden = entries.length === 0;
   const here = inTab(tab);
   showTabs();
   showTopics(here);
@@ -202,28 +189,15 @@ $('refresh').onclick = async () => {
   });
   $('refresh').classList.remove('busy');
 };
-$('report').onclick = () => {
-  $<HTMLDetailsElement>('menu').open = false;
-  void act($('report'), async () => {
-    await navigator.clipboard.writeText((await ask<{ report: string }>({ type: 'report' })).report);
-    return 'Copied';
-  });
-};
-$('deleteAll').onclick = () => {
-  if (!confirm('Delete every saved ad? This can’t be undone.')) return;
-  $<HTMLDetailsElement>('menu').open = false;
-  void act($('deleteAll'), async () => { await ask({ type: 'deleteAll' }); entries = []; await keepOnly(new Set()); show(); await showPictureChoice(); });
-};
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.showPictures) return; // switched in Settings, or here
+  void picturesOn().then(on => { pictures = on; show(); return showPictureChoice(); });
+});
 
-linkToSite();
 void run(null, note, async () => {
   try {
     const { email } = await openAccount();
-    if (email === null) {
-      $('empty').hidden = true;
-      $('signedOut').hidden = false;
-      return;
-    }
+    if (email === null) return goSignIn();
     accountMenu(email, note);
     $('heading').hidden = $('refresh').hidden = $('toInterests').hidden = false;
     await Promise.all([savingSwitch($('saving'), note), load()]);

@@ -14,29 +14,24 @@
       <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
       <nav>
         <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
-        <button id="theme" type="button" class="round" aria-label="Dark mode" title="Dark mode"><svg class="icon" data-icon="moon"></svg></button>
+        <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
           <div><p id="who"></p><button id="signOut">Sign out</button></div>
         </details>
       </nav>
     </header>
-    <div id="signedOut" class="empty" hidden>
-      <h1>Interests</h1>
-      <p>Sign in to choose what you’re into.</p>
-      <a class="button primary" data-site="">Create account</a><a class="button" data-site="?signin">Sign in</a>
-    </div>
     <div id="signedIn" hidden>
       <p id="loading" class="note" role="status"></p>
       <form id="form" hidden>
         <p id="step" class="step" hidden>Step 2 of 2</p>
         <h1 id="title">Your interests</h1>
-        <p class="hint lead">Ads that match go under For you. The rest are kept in Everything else.</p>
-        <fieldset id="topics" class="tiles" aria-label="Topics"></fieldset>
-        <div class="pair">
+        <p class="hint lead">Ads that match go under For you. The rest are kept in Everything else. Changes save by themselves.</p>
+        <div class="panel"><fieldset id="topics" class="tiles" aria-label="Topics"></fieldset></div>
+        <div class="panel pair">
         <div class="group">
           <label for="keywords">Your own keywords</label>
-          <p class="hint">A hobby, a brand, anything. Press Enter after each one.</p>
+          <p class="hint">A hobby, a brand, anything. Press Enter to add it.</p>
           <div class="tags"><input id="keywords" autocomplete="off" placeholder="Add a keyword"></div>
         </div>
         <div class="group">
@@ -45,32 +40,18 @@
           <div class="tags"><input id="blocked" autocomplete="off" placeholder="Add an advertiser"></div>
         </div>
         </div>
-        <div id="savingGroup" class="group setting" hidden>
+        <div id="savingGroup" class="panel setting" hidden>
           <div><h2>Save skipped ads</h2><p id="savingHint" class="hint"></p></div>
           <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
         </div>
         <p id="savingNote" class="note" role="status"></p>
       </form>
-      <div class="foot">
       <div id="finish" class="finish" hidden>
-        <button id="save" class="primary" form="form">Save interests</button>
-        <a id="later" class="button" href="ads.html" hidden>Skip for now</a>
-        <p id="saved" class="note" role="status"></p>
-      </div>
-      <details id="closing" class="closing">
-        <summary>Delete your account</summary>
-        <p>This removes your account, interests and every saved ad for good.</p>
-        <a id="withGoogle" class="button danger" data-site="?delete" target="_blank" hidden>Delete account</a>
-        <form id="withPassword">
-          <label for="password">Password</label>
-          <input id="password" type="password" autocomplete="current-password" required>
-          <button id="close" class="danger">Delete account</button>
-        </form>
-        <p id="closeNote" class="note" role="status"></p>
-      </details>
+        <button id="done" class="primary">See my ads</button>
+        <p id="doneNote" class="note" role="status"></p>
       </div>
     </div>
-    <div id="gone" class="empty" hidden><h1>Your account is deleted</h1><p>SkipStash still skips YouTube ads, including in Shorts.</p></div>
+    <div class="toast"><p id="note" class="note" role="status"></p></div>
   </main>
   <script src="interests.js"></script>
 </body>

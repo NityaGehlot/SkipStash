@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 
 export const SITE = 'http://127.0.0.1:5050/SkipStash/';
-const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png' };
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp' };
 
 export async function openBrowser() {
   const dir = resolve('dist-test');

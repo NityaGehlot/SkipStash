@@ -69,10 +69,9 @@ test('Google: new people pick interests, returning people see My Ads', async () 
   assert.equal((await status()).uid, first.uid);
 });
 test('a Google account is deleted by confirming with the same Google account', async () => {
-  const interests = await b.open('interests.html');
-  await interests.getByText('Delete your account').click();
-  const page = await newTab(b.context, () => interests.getByRole('link', { name: 'Delete account' }).click());
-  assert.equal(await interests.getByLabel('Password', { exact: true }).isVisible(), false);
+  const settings = await b.open('settings.html');
+  const page = await newTab(b.context, () => settings.getByRole('link', { name: 'Delete account' }).click());
+  assert.equal(await settings.getByLabel('Password', { exact: true }).isVisible(), false);
   const kept = (await status()).uid;
   await page.evaluate(() => { (window as any).testGoogle = { sub: 'g-2', email: 'other@example.com', email_verified: true }; });
   await page.getByRole('button', { name: 'Confirm with Google and delete' }).click();

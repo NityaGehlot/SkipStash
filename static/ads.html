@@ -15,10 +15,10 @@
       <nav>
         <a id="toInterests" class="button" href="interests.html" hidden>Interests</a>
         <button id="refresh" class="round" aria-label="Refresh" title="Refresh" hidden><svg class="icon" data-icon="refresh"></svg></button>
-        <button id="theme" type="button" class="round" aria-label="Dark mode" title="Dark mode"><svg class="icon" data-icon="moon"></svg></button>
+        <a class="button round" href="settings.html" aria-label="Settings" title="Settings"><svg class="icon" data-icon="gear"></svg></a>
         <details id="menu" class="menu" hidden>
           <summary aria-label="Account menu"></summary>
-          <div><p id="who"></p><button id="pictures" hidden>Show company pictures</button><button id="report">Copy problem report</button><button id="deleteAll" class="danger" hidden>Delete all ads</button><button id="signOut">Sign out</button></div>
+          <div><p id="who"></p><button id="signOut">Sign out</button></div>
         </details>
       </nav>
     </header>
@@ -54,11 +54,6 @@
         <button id="allow" class="primary">Show pictures</button><button id="notNow">Not now</button>
       </div>
       <div id="list"></div>
-    </div>
-    <div id="signedOut" class="empty" hidden>
-      <h1>My Ads</h1>
-      <p>Sign in to see your stash.</p>
-      <a class="button primary" data-site="">Create account</a><a class="button" data-site="?signin">Sign in</a>
     </div>
     <p id="empty" class="empty">Opening your stash…</p>
     <div class="toast"><p id="note" class="note" role="status"></p></div>

@@ -37,9 +37,3 @@ export function readAd(player: Element, now: number): CapturedAd | null {
   if (!found.advertiser && !found.title && !found.link) return null;
   return { ...Object.fromEntries(Object.entries(found).filter(([, v]) => v)), seenAt: now };
 }
-
-/** For problem reports: which parts of an ad were on screen, by class name only, never their words. */
-export function adParts(player: Element): string[] {
-  const names = new Set([...player.querySelectorAll('[class]')].flatMap(e => [...e.classList]));
-  return [...names].filter(n => /^ytp-.*(ad-|advertiser|interstitial|flyout)/.test(n)).sort().slice(0, 80);
-}

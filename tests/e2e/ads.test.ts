@@ -11,10 +11,12 @@ after(() => b.context.close());
 const cards = () => page.locator('.ad h2').allTextContents();
 const tab = (name: string) => page.getByRole('tab', { name }).click();
 
-test('signed out, it says what to do', async () => {
-  const p = await b.open('ads.html');
-  await p.getByText('Sign in to see your stash').waitFor();
-  await p.close();
+test('signed out, My Ads and Interests go to the sign-in page', async () => {
+  for (const name of ['ads.html', 'interests.html']) {
+    const p = await b.open(name);
+    await p.getByRole('heading', { name: 'Welcome back' }).waitFor();
+    await p.close();
+  }
 });
 test('an empty stash explains itself', async () => {
   await signUp(b.open);
@@ -82,8 +84,8 @@ test('company pictures are offered, shown, remembered and turned off again', asy
   await tab('Everything else');
   await photos.first().waitFor();
   assert.equal(visits, 1);
-  await page.getByLabel('Account menu').click();
-  await page.getByRole('button', { name: 'Hide company pictures' }).click();
+  const settings = await b.open('settings.html');
+  await settings.locator('#pictures[aria-checked=true]').click();
   await photos.first().waitFor({ state: 'detached' });
   await page.reload();
   await tab('Everything else');
@@ -132,12 +134,17 @@ test('favorite and delete are remembered', async () => {
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
 });
 test('Delete all asks first', async () => {
-  await page.getByLabel('Account menu').click();
-  page.once('dialog', d => d.dismiss());
-  await page.getByRole('button', { name: 'Delete all ads' }).click();
+  const settings = await b.open('settings.html');
+  settings.once('dialog', d => d.dismiss());
+  await settings.getByRole('button', { name: 'Delete all ads' }).click();
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 2);
-  page.once('dialog', d => d.accept());
-  await page.getByRole('button', { name: 'Delete all ads' }).click();
+  const [file] = await Promise.all([settings.waitForEvent('download'), settings.getByRole('button', { name: 'Download' }).click()]);
+  assert.equal(file.suggestedFilename(), 'skipstash-ads.csv');
+  await settings.getByText('Downloaded 2 ads').waitFor();
+  settings.once('dialog', d => d.accept());
+  await settings.getByRole('button', { name: 'Delete all ads' }).click();
+  await settings.getByText('All ads deleted').waitFor();
+  await page.reload();
   await page.getByText('Nothing here yet').waitFor();
   assert.equal((await ask(page, { type: 'listAds' })).ads.length, 0);
 });
@@ -145,8 +152,8 @@ test('a tab left open from one account cannot touch another account', async () =
   const old = (await ask(page, { type: 'status' })).uid;
   await page.getByLabel('Account menu').click();
   await page.getByRole('button', { name: 'Sign out' }).click();
-  await page.getByText('Sign in to see your stash').waitFor(); // the open tab notices by itself
-  await signUp(b.open);
+  await page.getByRole('heading', { name: 'Welcome back' }).waitFor();
+  page = (await signUp(b.open)).page;
   for (const type of ['deleteAll', 'setPrefs', 'deleteAd', 'restoreAd', 'setFavorite', 'deleteAccount'])
     assert.match((await ask(page, { type, uid: old })).error ?? '', /different account/, type);
 });

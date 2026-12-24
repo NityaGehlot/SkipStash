@@ -30,6 +30,17 @@ async function shorts() {
 test('ads never reach the Shorts feed', async () => {
   assert.deepEqual(await shorts(), { first: ['a', 'b'], next: ['c', 'd'], ok: true, url: true });
 });
+test('Shorts can be left alone while other ads are skipped', async () => {
+  const settings = await b.open('settings.html');
+  const sw = settings.getByRole('switch', { name: 'Skip ads in Shorts' });
+  await sw.click();
+  await settings.locator('#shorts[aria-checked=false]').waitFor();
+  assert.deepEqual((await shorts()).first, ['a', 'ad1', 'b']);
+  await (await b.open('popup.html')).getByText('Ads in Shorts aren’t').waitFor();
+  await sw.click();
+  await settings.locator('#shorts[aria-checked=true]').waitFor();
+  assert.deepEqual((await shorts()).first, ['a', 'b']);
+});
 test('switched off, Shorts are left as YouTube sends them', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('switch', { name: 'Skip ads' }).click();

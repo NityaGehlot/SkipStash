@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Settings, SkipStash</title>
+  <link rel="icon" href="icon48.png">
+  <link rel="stylesheet" href="ui.css">
+  <script src="theme.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header>
+      <a class="brand" href="ads.html"><img src="icon128.png" alt="">SkipStash</a>
+      <nav>
+        <a id="toAds" class="button" href="ads.html" hidden>My Ads</a>
+        <a id="toInterests" class="button" href="interests.html" hidden>Interests</a>
+        <details id="menu" class="menu" hidden>
+          <summary aria-label="Account menu"></summary>
+          <div><p id="who"></p><button id="signOut">Sign out</button></div>
+        </details>
+      </nav>
+    </header>
+    <div id="settings" class="settings">
+      <aside>
+        <h1>Settings</h1>
+        <nav id="sections" aria-label="Settings sections">
+          <a href="#skipping"><svg class="icon" data-icon="skip"></svg>Skipping</a>
+          <a href="#stash" hidden><svg class="icon" data-icon="stash"></svg>My Ads</a>
+          <a href="#appearance"><svg class="icon" data-icon="look"></svg>Appearance</a>
+          <a href="#account"><svg class="icon" data-icon="person"></svg>Account</a>
+          <a href="#about"><svg class="icon" data-icon="info"></svg>About</a>
+        </nav>
+      </aside>
+      <div>
+        <section id="skipping">
+          <h2>Skipping</h2>
+          <div class="rows">
+            <div class="setting">
+              <div><h3>Skip ads</h3><p class="hint">Ads on YouTube are muted and skipped for you.</p></div>
+              <button id="enabled" type="button" role="switch" aria-checked="true" aria-label="Skip ads"></button>
+            </div>
+            <div class="setting">
+              <div><h3>Skip ads in Shorts</h3><p class="hint">Ads are taken out before you scroll to them.</p></div>
+              <button id="shorts" type="button" role="switch" aria-checked="true" aria-label="Skip ads in Shorts"></button>
+            </div>
+          </div>
+        </section>
+        <section id="stash" hidden>
+          <h2>My Ads</h2>
+          <div class="rows">
+            <div class="setting">
+              <div><h3>Save skipped ads</h3><p id="savingHint" class="hint"></p></div>
+              <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
+            </div>
+            <div class="setting">
+              <div><h3>Company pictures</h3><p class="hint">Show a picture from each company’s website instead of a color. Your browser asks for permission first.</p></div>
+              <button id="pictures" type="button" role="switch" aria-checked="false" aria-label="Company pictures" disabled></button>
+            </div>
+            <div class="setting">
+              <div><h3>Interests</h3><p class="hint">Choose what goes under For you, and which advertisers to leave out.</p></div>
+              <a class="button" href="interests.html">Edit interests</a>
+            </div>
+            <div class="setting">
+              <div><h3>Download your ads</h3><p class="hint">A spreadsheet with every ad you’ve saved.</p></div>
+              <button id="download" type="button">Download</button>
+            </div>
+            <div class="setting">
+              <div><h3>Delete all ads</h3><p class="hint">Empties My Ads. Your account and interests stay.</p></div>
+              <button id="deleteAll" type="button" class="danger">Delete all ads</button>
+            </div>
+          </div>
+        </section>
+        <section id="appearance">
+          <h2>Appearance</h2>
+          <fieldset id="themes" class="themes" aria-label="Theme">
+            <label><input type="radio" name="theme" value="light"><i class="light" aria-hidden="true"><b></b></i>Light</label>
+            <label><input type="radio" name="theme" value="dark"><i class="dark" aria-hidden="true"><b></b></i>Dark</label>
+            <label><input type="radio" name="theme" value="system"><i class="both" aria-hidden="true"><b></b></i>Match my computer</label>
+          </fieldset>
+        </section>
+        <section id="account">
+          <h2>Account</h2>
+          <div id="signedOut" class="rows" hidden>
+            <div class="setting">
+              <div><h3>You’re signed out</h3><p class="hint">With a free account, skipped video ads are saved for you to look at later.</p></div>
+              <span class="pairs"><a class="button primary" data-site="">Create account</a><a class="button" data-site="?signin">Sign in</a></span>
+            </div>
+          </div>
+          <div id="signedIn" class="rows" hidden>
+            <div class="setting">
+              <div><h3 id="email"></h3><p id="method" class="hint"></p></div>
+              <button id="signOutHere" type="button">Sign out</button>
+            </div>
+            <div id="passwordRow" class="setting">
+              <div><h3>Password</h3><p class="hint">We’ll email you a link to choose a new one.</p></div>
+              <button id="reset" type="button">Change password</button>
+            </div>
+            <div class="setting">
+              <div><h3>Delete account</h3><p class="hint">Removes your account, interests and every saved ad for good.</p></div>
+              <a id="withGoogle" class="button danger" data-site="?delete" target="_blank" hidden>Delete account</a>
+              <form id="withPassword" class="pairs">
+                <label for="password" class="hidden-label">Password</label>
+                <input id="password" type="password" autocomplete="current-password" placeholder="Your password" required>
+                <button id="close" class="danger">Delete account</button>
+              </form>
+            </div>
+          </div>
+        </section>
+        <section id="about">
+          <h2>About</h2>
+          <div class="rows">
+            <div class="setting">
+              <div><h3>Privacy</h3><p class="hint">What SkipStash stores, and what it never looks at.</p></div>
+              <a class="button" href="https://github.com/NityaGehlot/SkipStash/blob/main/PRIVACY.md" target="_blank" rel="noopener">Read</a>
+            </div>
+            <div class="setting">
+              <div><h3>Help</h3><p class="hint">Report a problem or suggest an idea on GitHub.</p></div>
+              <a class="button" href="https://github.com/NityaGehlot/SkipStash/issues" target="_blank" rel="noopener">Get help</a>
+            </div>
+            <div class="setting">
+              <div><h3>Version</h3><p id="version" class="hint"></p></div>
+              <a class="button" href="https://github.com/NityaGehlot/SkipStash#install-it" target="_blank" rel="noopener">Get the latest</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+    <div id="gone" class="empty" hidden><h1>Your account is deleted</h1><p>SkipStash still skips YouTube ads, including in Shorts.</p></div>
+    <div class="toast"><p id="note" class="note" role="status"></p></div>
+  </main>
+  <script src="settings.js"></script>
+</body>
+</html>

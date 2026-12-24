@@ -40,13 +40,15 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
 **For you**, the rest are under **Everything else**, and you can star, search, visit or delete any of them. **Show pictures** puts a picture from
 each company's website on its ads instead of a color. Your browser asks first, because SkipStash has to read those websites, and you
-can turn it off again from your account button. **Refresh** brings in ads
-skipped since you opened the page. Your account button, at the top right, has **Sign out**.
-If ads stop being saved, **Copy problem report** in the same place gives you details to paste into a bug report.
+can turn it off again in **Settings**. **Refresh** brings in ads
+skipped since you opened the page.
 Change what counts as a match under **Interests** at any time.
 
-The **Save skipped ads** switch, in the SkipStash button's menu and at the top of **My Ads**, turns saving off and on whenever
+The **Save skipped ads** switch, in the SkipStash button's menu, at the top of **My Ads** and in **Settings**, turns saving off and on whenever
 you like. When it's off, ads are still skipped, including in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
+
+**Settings** (the gear) has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
+or deleting your ads, and your account, including signing out.
 
 ## Change the code
 
@@ -88,7 +90,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `web/` | The sign-up page, published at <https://nityagehlot.github.io/SkipStash/> |
 | `src/poster.ts` | The colored posters that saved ads are shown as |
 | `src/bridge.ts` | Passes messages between the sign-up page and the extension |
-| `src/popup.ts`, `src/interests.ts`, `src/ads.ts` | The popup and pages (their HTML, CSS, fonts and pictures are in `static`) |
+| `src/popup.ts`, `src/interests.ts`, `src/ads.ts`, `src/settings.ts` | The popup and pages (their HTML, CSS, fonts and pictures are in `static`) |
 
 Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn on accounts.
 

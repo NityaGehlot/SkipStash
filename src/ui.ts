@@ -7,9 +7,9 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.g
 let account: string | undefined;
 
 /** Ties this page to the account it was opened with, and reloads it when someone signs in or out. */
-export async function openAccount(leaving: () => boolean = () => false): Promise<Status> {
+export async function openAccount(staying: () => boolean = () => false): Promise<Status> {
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.signedIn && !leaving()) location.reload();
+    if (area === 'local' && changes.signedIn && !leaving && !staying()) location.reload();
   });
   const status = await ask<Status>({ type: 'status' });
   account = status.uid ?? undefined;
@@ -27,7 +27,11 @@ export type Status = { configured: boolean; email: string | null; uid: string | 
 
 const ICONS: Record<string, string> = {
   refresh: 'M20 11a8 8 0 1 0-2.3 6.7M20 4v7h-7',
-  moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z',
+  gear: 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+  skip: 'M5 5v14l10-7ZM19 5v14',
+  look: 'M12 4a8 8 0 1 0 0 16ZM12 4a8 8 0 0 1 0 16',
+  person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM5 20c.6-3.5 3.4-5 7-5s6.4 1.5 7 5',
+  info: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 11.5v4M12 8.5v.01',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4-4',
   star: 'm12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9L3.5 9.7l5.9-.8Z',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
@@ -47,13 +51,32 @@ export function icon(name: string, svg: Element = document.createElementNS('http
 }
 document.querySelectorAll<SVGElement>('svg[data-icon]').forEach(svg => icon(svg.dataset.icon!, svg));
 
+/** The sign-up page, in the colors this page has. */
+const siteLink = (query: string) => `${SITE}${query || '?'}&theme=${document.documentElement.dataset.theme}`.replace('?&', '?');
+let leaving = false;
+/** Goes to the sign-in page, for pages that are no use to someone signed out. */
+export function goSignIn() {
+  leaving = true;
+  location.replace(siteLink('?signin'));
+}
+export async function signOut() {
+  leaving = true; // go straight there, rather than reloading first
+  try {
+    await ask({ type: 'signOut' });
+  } catch (e) {
+    leaving = false;
+    throw e;
+  }
+  goSignIn();
+}
+
 /** The round account button at the top of each page: who is signed in, and signing out. */
 export function accountMenu(email: string, note: HTMLElement) {
   const menu = $<HTMLDetailsElement>('menu');
   menu.querySelector('summary')!.textContent = email[0].toUpperCase();
   $('who').textContent = email;
   menu.hidden = false;
-  $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ type: 'signOut' }); }); // the page reloads itself
+  $('signOut').onclick = () => run($('signOut'), note, signOut);
   document.addEventListener('click', e => { if (!menu.contains(e.target as Node)) menu.open = false; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') menu.open = false; });
 }
@@ -62,7 +85,7 @@ export function accountMenu(email: string, note: HTMLElement) {
 export function linkToSite() {
   const set = () => {
     for (const a of document.querySelectorAll<HTMLAnchorElement>('a[data-site]')) {
-      a.href = `${SITE}${a.dataset.site || '?'}&theme=${document.documentElement.dataset.theme}`.replace('?&', '?');
+      a.href = siteLink(a.dataset.site!);
     }
   };
   set();

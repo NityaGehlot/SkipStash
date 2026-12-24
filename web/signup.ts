@@ -1,7 +1,7 @@
 // The public sign-up page. ?signin shows signing in, ?delete closes a Google account.
 import { suggestPassword } from '../src/password.ts';
 import { poster } from '../src/poster.ts';
-import { $, run } from '../src/ui.ts';
+import { $, el, run } from '../src/ui.ts';
 import { findExtension, tell } from './extension.ts';
 import { askGoogle } from './google.ts';
 
@@ -37,9 +37,17 @@ $('suggest').onclick = () => {
   $('rule').textContent = 'Your browser will offer to save this when you create your account.';
 };
 
-// Made-up ads, to show what a stash looks like.
-$('wall').append(...['Socks that stay up', 'Kayak', 'Learn guitar in 30 days', 'Pasta night, sorted', 'Tiny desk lamp', 'Loaf', 'Trail shoes for muddy people',
-  'Fresh beans every Friday', 'Moss', 'A quieter keyboard', 'Nap', 'Weekend flights from $49'].map(t => poster(t, t)));
+// Made-up ads, to show what a stash looks like. Each column holds its ads twice, so it can scroll round without a gap.
+const WALL = [
+  [['Socks that stay up', 'fashion'], ['Pasta night, sorted', 'food'], ['Trail shoes for muddy people', 'fitness'], ['A quieter keyboard', 'tech'], ['Hoop', 'sports'], ['The two-minute budget', 'finance']],
+  [['Kayak', 'travel'], ['Lipstick that lasts lunch', 'beauty'], ['Burger night, every Friday', 'food'], ['Rex', 'pets'], ['Movie night, delivered', 'entertainment'], ['A sofa worth napping on', 'home']],
+  [['Learn guitar in 30 days', 'education'], ['Stack', 'food'], ['Moss', 'wellness'], ['Weekend flights from $49', 'travel'], ['Small cars, big trips', 'cars'], ['One more level', 'gaming']],
+];
+$('wall').append(...WALL.map(ads => el('div', {}, ...[...ads, ...ads].map(([title, topic]) => {
+  const card = poster(title, title);
+  card.append(el('img', { src: `topics/${topic}.webp`, alt: '' }));
+  return card;
+}))));
 
 const goOn = (to: 'interests' | 'ads') => tell({ type: 'continue', to });
 

@@ -21,11 +21,11 @@ writeFileSync(`${dist}/manifest.json`, JSON.stringify(manifest, null, 2));
 
 cpSync('web/index.html', `${site}/index.html`);
 for (const file of ['ui.css', 'icon48.png', 'icon128.png']) cpSync(`static/${file}`, `${site}/${file}`);
-cpSync('static/fonts', `${site}/fonts`, { recursive: true });
+for (const folder of ['fonts', 'topics']) cpSync(`static/${folder}`, `${site}/${folder}`, { recursive: true });
 
 const common = { bundle: true, target: 'chrome111', define: { __EMULATOR__: String(emulator) }, legalComments: 'none', logLevel: 'info' };
 const builds = [
-  await context({ ...common, outdir: dist, format: 'iife', entryPoints: ['content', 'reload', 'shorts', 'theme', 'bridge', 'popup', 'welcome', 'interests', 'ads'].map(n => `src/${n}.ts`) }),
+  await context({ ...common, outdir: dist, format: 'iife', entryPoints: ['content', 'reload', 'shorts', 'theme', 'bridge', 'popup', 'welcome', 'interests', 'settings', 'ads'].map(n => `src/${n}.ts`) }),
   await context({ ...common, outdir: dist, format: 'esm', entryPoints: ['src/background.ts'] }),
   await context({ ...common, outdir: site, format: 'iife', minify: true, entryPoints: ['web/signup.ts', 'src/theme.ts'], entryNames: '[name]' }),
 ];

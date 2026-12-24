@@ -2,10 +2,11 @@ import { COLORS } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences } from './types.ts';
 import { tagInput } from './tags.ts';
-import { $, accountMenu, ask, el, linkToSite, openAccount, run, savingSwitch } from './ui.ts';
+import { $, accountMenu, ask, el, goSignIn, openAccount, run, savingSwitch } from './ui.ts';
 
-const keywords = tagInput($<HTMLInputElement>('keywords'));
-const blocked = tagInput($<HTMLInputElement>('blocked'));
+const note = $('note');
+const keywords = tagInput($<HTMLInputElement>('keywords'), save);
+const blocked = tagInput($<HTMLInputElement>('blocked'), save);
 /** Which poster color sets off each topic's picture (static/topics). */
 const TILE: Record<string, number> = {
   tech: 0, ai: 6, gaming: 5, fitness: 1, wellness: 3, sports: 2, food: 4, travel: 7, fashion: 3, beauty: 5, finance: 0, education: 1,
@@ -22,14 +23,28 @@ $('topics').append(...TOPICS.map((t, i) => {
 
 // Straight after creating an account, this page is the second and last step.
 const welcome = new URLSearchParams(location.search).has('welcome');
-$('step').hidden = $('later').hidden = !welcome;
-$('closing').hidden = welcome;
-if (welcome) {
-  $('title').textContent = 'What are you into?';
-  $('save').textContent = 'Save and see my ads';
-}
+$('step').hidden = !welcome;
+if (welcome) $('title').textContent = 'What are you into?';
 
-let deleting = false;
+let latest: Promise<boolean> = Promise.resolve(true);
+let clearing: ReturnType<typeof setTimeout>;
+/** Saves every change by itself, at once, so leaving the page right after loses nothing. The background worker keeps them in order. */
+function save() {
+  clearTimeout(clearing);
+  const prefs = { topics: boxes.filter(b => b.checked).map(b => b.value), keywords: keywords.get(), blocked: blocked.get() };
+  const mine: Promise<boolean> = ask({ type: 'setPrefs', prefs }).then(() => '', e => (e as Error).message).then(problem => {
+    if (mine !== latest) return true; // a newer change includes this one, and will say how it went
+    note.textContent = problem || 'Saved';
+    note.className = problem ? 'note problem' : 'note';
+    if (problem) note.append(el('button', { type: 'button', textContent: 'Try again', onclick: save }));
+    else clearing = setTimeout(() => (note.textContent = ''), 2500);
+    return !problem;
+  });
+  latest = mine;
+}
+boxes.forEach(b => (b.onchange = save));
+$('form').onsubmit = e => e.preventDefault();
+$('done').onclick = () => run($('done'), $('doneNote'), async () => { if (await latest) location.assign('ads.html'); });
 
 async function load() {
   const { prefs } = await ask<{ prefs: Preferences }>({ type: 'getPrefs' });
@@ -38,48 +53,18 @@ async function load() {
   blocked.set(prefs.blocked);
 }
 
-$('form').onsubmit = e => {
-  e.preventDefault();
-  void run($('save'), $('saved'), async () => {
-    const prefs = { topics: boxes.filter(b => b.checked).map(b => b.value), keywords: keywords.get(), blocked: blocked.get() };
-    await ask({ type: 'setPrefs', prefs });
-    if (welcome) return location.assign('ads.html');
-    return 'Saved';
-  });
-};
-
-$('withPassword').onsubmit = e => {
-  e.preventDefault();
-  if (!confirm('Delete your account and every saved ad? This can’t be undone.')) return;
-  void run($('close'), $('closeNote'), async () => {
-    deleting = true; // stay here to confirm, rather than reloading as signed out
-    try {
-      await ask({ type: 'deleteAccount', password: $<HTMLInputElement>('password').value });
-    } catch (e) {
-      deleting = false;
-      throw e;
-    }
-    $('signedIn').hidden = true;
-    $('gone').hidden = false;
-    $('menu').hidden = true;
-  });
-};
-
 void (async () => {
-  linkToSite();
-  const { email, hasPassword } = await openAccount(() => deleting);
-  $('signedOut').hidden = email !== null;
-  if (email === null) return;
+  const { email } = await openAccount();
+  if (email === null) return goSignIn();
   accountMenu(email, $('loading'));
   $('toAds').hidden = false;
-  $('withPassword').hidden = !hasPassword;
-  $('withGoogle').hidden = hasPassword;
   $('signedIn').hidden = false;
-  $('savingGroup').hidden = !welcome; // otherwise it is on My Ads and in the popup
+  $('savingGroup').hidden = !welcome; // otherwise it is on My Ads, in Settings and in the popup
   if (welcome) void run(null, $('savingNote'), () => savingSwitch($('saving'), $('savingNote')));
   // The form appears only once loaded, so early edits or a failed load can't overwrite saved interests.
   await run(null, $('loading'), async () => {
     await load();
-    $('form').hidden = $('finish').hidden = false;
+    $('form').hidden = false;
+    $('finish').hidden = !welcome;
   });
 })();

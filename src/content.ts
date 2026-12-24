@@ -4,12 +4,14 @@ import { PLAYER, RELOAD, SHORTS } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
 let enabled = false; // until settings are read
+let shorts = true;
 let signedIn = false;
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
-chrome.storage.local.get(['enabled', 'signedIn', 'saving']).then(s => {
+chrome.storage.local.get(['enabled', 'shorts', 'signedIn', 'saving']).then(s => {
   enabled = s.enabled !== false;
+  shorts = s.shorts !== false;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
   attached?.skipper.check();
@@ -17,6 +19,7 @@ chrome.storage.local.get(['enabled', 'signedIn', 'saving']).then(s => {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.enabled) enabled = changes.enabled.newValue !== false;
+  if (changes.shorts) shorts = changes.shorts.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
   attached?.skipper.check();
@@ -30,7 +33,7 @@ function send(msg: object) {
   }
 }
 
-document.addEventListener(SHORTS, e => { if (enabled) e.preventDefault(); });
+document.addEventListener(SHORTS, e => { if (enabled && shorts) e.preventDefault(); });
 
 /** Asks reload.ts, in the page itself, to reload the video. It answers by cancelling the event. */
 const restart = () => !document.dispatchEvent(new CustomEvent(RELOAD, { cancelable: true }));
@@ -45,7 +48,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: () => send({ type: 'notCollecting' }), onUnread: parts => send({ type: 'unread', parts }), now: Date.now, restart }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: () => send({ type: 'notCollecting' }), now: Date.now, restart }),
   };
 }
 attach();

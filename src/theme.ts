@@ -1,19 +1,14 @@
-// Light or dark, as chosen with the moon button. Loaded first on every page, so the right colors show from the start.
+// Light, dark, or the same as the computer, as chosen in Settings. Loaded first on every page, so the right colors show from the start.
 const passed = new URLSearchParams(location.search).get('theme'); // how the extension tells the sign-up page
 if (passed) localStorage.setItem('theme', passed);
 
+const computer = matchMedia('(prefers-color-scheme: dark)');
 function apply() {
-  const dark = localStorage.getItem('theme') === 'dark';
+  const chosen = localStorage.getItem('theme');
+  const dark = chosen === 'dark' || (chosen === 'system' && computer.matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.getElementById('theme')?.setAttribute('aria-pressed', String(dark));
   window.dispatchEvent(new Event('themechange'));
 }
 apply();
 window.addEventListener('storage', apply); // changed on another SkipStash page
-document.addEventListener('DOMContentLoaded', () => {
-  apply();
-  document.getElementById('theme')?.addEventListener('click', () => {
-    localStorage.setItem('theme', document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-    apply();
-  });
-});
+computer.addEventListener('change', apply);
