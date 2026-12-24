@@ -1,4 +1,4 @@
-// Tells newer versions of SkipStash apart. The newest one worth telling people about is announced in web/version.json.
+// Tells newer versions of SkipStash apart. Every one is announced in web/version.json.
 
 export type Update = { version: string; news: string };
 

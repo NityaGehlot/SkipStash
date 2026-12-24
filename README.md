@@ -21,8 +21,13 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 4. Choose **Load unpacked** and pick the `SkipStash` folder.
 5. SkipStash opens a welcome page. If YouTube was already open, press **Refresh YouTube** there.
 
-**To update**: when a new version is ready, SkipStash's icon shows a yellow **!**. Press it, choose **Download**, and unzip the file over your
-SkipStash folder so it replaces the old files. Then press **Finish update** there. If the **!** comes back, press it and choose **Refresh YouTube**.
+**To update**: when a new version is ready, SkipStash's icon shows a yellow **!**.
+
+1. Press it and choose **Download**.
+2. Delete your old `SkipStash` folder, then put the new one in the same place with the same name. Don't just unzip next to the old one:
+   a Mac then makes a second folder, `SkipStash 2`, and your browser keeps using the old one.
+3. Press SkipStash's icon again and choose **Finish update**. If the **!** comes back, press it and choose **Refresh YouTube**.
+
 SkipStash looks for new versions once a day, and **Settings** → **About** has **Check for updates**.
 
 Skipping works right away, on videos and in Shorts, with no account.
@@ -99,8 +104,8 @@ Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn o
 
 ### Announcing a new version
 
-Raise the version in `manifest.json` and `package.json`. If people should hear about it, also put that version, and a line on what's
-new, in `web/version.json`. Everyone with an older version is then told within about a day. Leave that file alone for small changes.
+Raise the version in `manifest.json`, `package.json` and `web/version.json`, and put a line on what's new in the last one. Everyone with an
+older version is then told within about a day. The tests, and so publishing, fail if the versions differ.
 
 ### If ads stop being skipped or saved
 

@@ -14,9 +14,10 @@ test('ignores anything that is not an announcement', () => {
   for (const odd of [null, undefined, 'x', {}, { version: 5 }, { version: '1.x' }, { version: '<b>1</b>' }]) assert.equal(readUpdate(odd), null);
   assert.deepEqual(readUpdate({ version: '1.2.3', extra: 1 }), { version: '1.2.3', news: '' });
 });
-test('the announced version exists, or everyone would be told to get something they can’t', () => {
-  const announced = readUpdate(JSON.parse(readFileSync('web/version.json', 'utf8')));
+test('every version is announced, and none that can’t be downloaded', () => {
+  const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
+  const announced = readUpdate(read('web/version.json'));
   assert.ok(announced?.news);
-  const { version } = JSON.parse(readFileSync('manifest.json', 'utf8'));
-  assert.equal(newer(announced.version, version), false, `${announced.version} is announced, but this is ${version}`);
+  assert.equal(announced.version, read('manifest.json').version);
+  assert.equal(announced.version, read('package.json').version);
 });

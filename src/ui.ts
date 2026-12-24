@@ -172,8 +172,8 @@ export async function watchUpdate(changed: (pending: boolean) => void = () => {}
     $('updateNews').textContent = update.news;
     // Finish was pressed, yet this is still the old version.
     $('updateSteps').textContent = triedUpdate === installed
-      ? `Your SkipStash folder still holds version ${installed}. Unzip the download so that its files replace the ones in that folder, then press Finish update.`
-      : 'Download it and unzip it over your SkipStash folder, replacing the old files. Then press Finish update.';
+      ? `Your browser still finds version ${installed}. The new files may be in another folder, such as “SkipStash 2”. Delete the old SkipStash folder, put the new one in its place with the name SkipStash, then press Finish update.`
+      : 'Download it, delete your old SkipStash folder, and unzip the new one in the same place. Then press Finish update.';
   };
   $<HTMLAnchorElement>('updateDownload').href = DOWNLOAD;
   $('updateFinish').onclick = async () => {

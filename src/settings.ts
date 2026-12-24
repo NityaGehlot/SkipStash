@@ -86,7 +86,7 @@ void watchUpdate(ready => { updateReady = ready; });
 $('checkUpdate').onclick = () => act($('checkUpdate'), async () => {
   await ask({ type: 'checkForUpdate' });
   await new Promise(done => setTimeout(done, 100)); // for the notice below to follow
-  return updateReady ? '' : 'You have the newest version.';
+  return updateReady ? '' : `You have the newest version, ${chrome.runtime.getManifest().version}.`;
 });
 
 // Account

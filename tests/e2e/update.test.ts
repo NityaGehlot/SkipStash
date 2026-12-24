@@ -47,7 +47,7 @@ test('a newer version is pointed out, and finishing the update brings it in', as
   assert.equal(visits, 1, 'looks only once a day');
 
   popup = await finish(popup); // without having replaced the files
-  await popup.getByText('still holds version 0.4.0').waitFor();
+  await popup.getByText('still finds version 0.4.0').waitFor();
 
   installed('0.5.0');
   popup = await finish(popup);
@@ -61,7 +61,7 @@ test('Settings can check right now', async () => {
   const settings = await b.open('settings.html');
   const check = settings.getByRole('button', { name: 'Check for updates' });
   await check.click();
-  await settings.getByText('You have the newest version.').waitFor();
+  await settings.getByText('You have the newest version, 0.5.0.').waitFor();
   announced = null;
   await check.click();
   await settings.getByText('Couldn’t check for a newer version').waitFor();
