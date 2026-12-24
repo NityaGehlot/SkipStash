@@ -72,36 +72,54 @@ export async function signUp(open: (n: string) => Promise<Page>, email = `u${Dat
 /** Asks the background worker something, as one of our own pages would. */
 export const ask = (page: Page, msg: object) => page.evaluate(m => (globalThis as any).chrome.runtime.sendMessage(m), msg) as Promise<any>;
 
-export type FakeAd = { title: string; site: string; skippable?: boolean; /** Ends with a card that ignores presses made by scripts. */ card?: boolean };
+export type FakeAd = { title: string; site: string; skippable?: boolean };
 
-/** An imitation of YouTube's player: plays the ads, then the video, using silent audio. */
-export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO' } = {}) {
+/**
+ * An imitation of YouTube's player, using silent audio. As on YouTube, ads come from the description of the video that is
+ * sent with the page and again with each reload, an ad that reaches its end holds up a closing card for 5 seconds, and
+ * Skip buttons ignore presses made by scripts.
+ */
+export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO', inserted = 0, again = [{ title: 'Third Ad', site: 'third.example.com' }] as FakeAd[] } = {}) {
   const page = await context.newPage();
-  await page.route('https://www.youtube.com/**', r => r.fulfill({ contentType: 'text/html', body: `<!doctype html>
+  const describe = (list: FakeAd[]) => JSON.stringify({ videoDetails: { videoId: 'SECRETVIDEO' }, ...(list.length && { adPlacements: list, adSlots: [1], playerAds: [1] }) });
+  await page.route('https://www.youtube.com/**', r => r.request().url().includes('/youtubei/v1/player')
+    ? r.fulfill({ contentType: 'application/json', body: describe(again) })
+    : r.fulfill({ contentType: 'text/html', body: `<!doctype html>
 <div id="movie_player"><video></video><div id="overlay"></div></div>
+<script>var ytInitialPlayerResponse = ${describe(ads)};</script>
 <script>
 const silence = s => { const n = 8000 * s, b = new DataView(new ArrayBuffer(44 + n)), t = (o, x) => [...x].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
   t(0,'RIFF'); b.setUint32(4,36+n,true); t(8,'WAVEfmt '); b.setUint32(16,16,true); b.setUint16(20,1,true); b.setUint16(22,1,true);
   b.setUint32(24,8000,true); b.setUint32(28,8000,true); b.setUint16(32,1,true); b.setUint16(34,8,true); t(36,'data'); b.setUint32(40,n,true);
   for (let i = 44; i < 44 + n; i++) b.setUint8(i, 128); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
-const ads = ${JSON.stringify(ads)}, player = document.querySelector('#movie_player'), video = document.querySelector('video'), overlay = document.querySelector('#overlay');
-window.log = []; let playing = null, spot = 0;
-const playVideo = at => { playing = null; player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.currentTime = at || 0; video.play(); };
+const player = document.querySelector('#movie_player'), video = document.querySelector('video'), overlay = document.querySelector('#overlay');
+window.log = []; window.starts = [];
+let queue = window.ytInitialPlayerResponse.adPlacements ?? [], playing = null, spot = 0, inserted = ${inserted};
+const playVideo = () => { playing = null; player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.currentTime = spot; video.play(); window.log.push('video'); };
 player.getVideoData = () => ({ video_id: 'SECRETVIDEO', isLive: false });
 player.getCurrentTime = () => playing ? spot : video.currentTime;
-player.loadVideoById = (id, at) => { window.log.push('reloaded ' + id); window.at = at; playVideo(at); };
+player.getPlayerState = () => video.paused ? 2 : 1;
+player.seekTo = t => { video.currentTime = t; };
+player.loadVideoById = async (id, at) => {
+  window.log.push('reloaded'); window.starts.push(at);
+  playing = null; player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); // for a moment, it says 0:00
+  const r = await (await fetch('/youtubei/v1/player?prettyPrint=false', { method: 'POST', body: '{}' })).json();
+  await new Promise(go => setTimeout(go, 600));
+  queue = r.adPlacements ?? (inserted-- > 0 ? [{ title: 'Inserted', site: 'inserted.example.com' }] : []);
+  spot = at ?? 5; // without a spot, YouTube goes by its own, older, memory
+  next();
+};
 function next() {
-  playing = ads.shift() ?? null;
-  if (!playing) { player.classList.remove('ad-showing'); overlay.innerHTML = ''; video.src = silence(100); video.play(); window.log.push('video'); return; }
+  playing = queue.shift() ?? null;
+  if (!playing) return playVideo();
   player.classList.add('ad-showing');
   overlay.innerHTML = '<div class="ytp-ad-avatar-lockup-card__headline"></div><button class="ytp-visit-advertiser-link"></button>';
   overlay.children[0].textContent = playing.title; overlay.children[1].textContent = playing.site;
-  if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = () => { window.log.push('skip pressed'); next(); }; overlay.append(b); }
+  if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = e => e.isTrusted && next(); overlay.append(b); }
   window.log.push('ad ' + playing.title); video.src = silence(30); video.play();
 }
-const card = () => { window.log.push('card'); const ad = playing; setTimeout(() => playing === ad && next(), 5000); };
-video.onended = () => playing && (playing.card ? card() : next());
-${videoFirst ? 'playVideo(20); setTimeout(() => { spot = video.currentTime; next(); }, 3000);' : 'next();'}
+video.onended = () => { if (!playing) return; window.log.push('card'); const ad = playing; setTimeout(() => playing === ad && next(), 5000); };
+${videoFirst ? 'spot = 20; playVideo(); setTimeout(() => { spot = video.currentTime; next(); }, 3000);' : 'next();'}
 </script>` }));
   await page.goto('https://www.youtube.com/' + url);
   return page;

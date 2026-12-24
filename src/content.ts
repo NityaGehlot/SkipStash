@@ -1,11 +1,16 @@
 // Runs on youtube.com: finds the player and skips its ads.
 import type { CapturedAd } from './types.ts';
-import { PLAYER, RELOAD, SHORTS } from './youtube/selectors.ts';
+import { PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
-let enabled = false; // until settings are read
+/** What was on last time: 'skip' or 'save'. The first video can start before the settings are read, so YouTube's page keeps this. */
+const MODE = 'skipstash-mode';
+const lastTime = (() => { try { return localStorage.getItem(MODE); } catch { return null; } })();
+
+// Until the settings are read:
+let enabled = lastTime !== null;
 let shorts = true;
-let signedIn = false;
+let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
@@ -14,6 +19,7 @@ chrome.storage.local.get(['enabled', 'shorts', 'signedIn', 'saving']).then(s => 
   shorts = s.shorts !== false;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
+  remember();
   attached?.skipper.check();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -22,8 +28,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.shorts) shorts = changes.shorts.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
+  remember();
   attached?.skipper.check();
 });
+
+const collecting = () => signedIn && saving;
+function remember() {
+  try {
+    if (enabled) localStorage.setItem(MODE, collecting() ? 'save' : 'skip');
+    else localStorage.removeItem(MODE);
+  } catch { /* storage is blocked, so the first ad may be skipped rather than removed */ }
+}
 
 function send(msg: object) {
   try {
@@ -34,6 +49,15 @@ function send(msg: object) {
 }
 
 document.addEventListener(SHORTS, e => { if (enabled && shorts) e.preventDefault(); });
+
+document.addEventListener(REMOVE, e => {
+  if (!enabled || collecting()) return;
+  e.preventDefault();
+  notCollecting();
+});
+document.addEventListener(REMOVE_UNSAVEABLE, e => { if (enabled) e.preventDefault(); });
+/** Has the background worker check that nothing should be saved, in case this tab is out of date. */
+const notCollecting = () => send({ type: 'notCollecting' });
 
 /** Asks reload.ts, in the page itself, to reload the video. It answers by cancelling the event. */
 const restart = () => !document.dispatchEvent(new CustomEvent(RELOAD, { cancelable: true }));
@@ -48,7 +72,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: () => signedIn && saving, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: () => send({ type: 'notCollecting' }), now: Date.now, restart }),
+    skipper: createSkipper({ player, enabled: () => enabled, collect: collecting, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: notCollecting, now: Date.now, restart }),
   };
 }
 attach();

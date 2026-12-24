@@ -15,7 +15,8 @@ browser save your password, that is between you and your browser. While saving i
 
 Ads waiting to be saved, and a copy of your interests, are also kept on your computer.
 
-Ads in Shorts are removed inside your browser, and nothing about them is stored.
+Ads in Shorts, and video ads that aren't being saved, are removed inside your browser, and nothing about them is stored.
+YouTube's own page storage keeps one word, `skip` or `save`, so that the first video knows right away what to do.
 
 SkipStash does **not** record which videos or Shorts you watch. Matching ads to interests happens on your computer.
 Only you can read your stash through SkipStash; whoever owns the Firebase project can also see its data in the

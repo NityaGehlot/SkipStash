@@ -180,33 +180,47 @@ run('finds a Skip button YouTube has renamed, but not other buttons', {}, s => {
   assert.deepEqual(pressed, ['new-name']);
 });
 
-test('restarts the video when an ad’s closing card stays up, only once in a while', () => {
+test('restarts the video instead of jumping, so no closing card comes up, but never endlessly', () => {
   let restarts = 0;
-  const s = setup({ restart: () => { restarts++; return true; } });
-  s.startAd('ad1', TITLE('Acme')); s.tick(3);
-  assert.equal(s.media.currentTime, 15);
-  assert.equal(restarts, 0, 'gives the ad a moment to end by itself');
-  s.tick(4);
-  assert.equal(restarts, 1);
-  s.endAd(); s.tick(4);
-  s.startAd('ad2', TITLE('Bolt')); s.tick(30);
-  assert.equal(restarts, 1, 'a second card right after is waited out');
+  const s = setup({ collect: () => false, restart: () => { restarts++; return true; } });
+  for (const n of [1, 2, 3]) {
+    s.startAd(`ad${n}`, TITLE('Acme') + SKIP); s.tick(2);
+    assert.equal(restarts, n);
+    assert.equal(s.media.currentTime, 0, 'not jumped');
+    s.endAd(); s.tick();
+  }
+  s.startAd('ad4', TITLE('Bolt')); s.tick(2);
+  assert.equal(restarts, 3);
+  assert.equal(s.media.currentTime, 15, 'jumped instead');
   s.endAd(); s.tick(300);
-  s.startAd('ad3', TITLE('Cove')); s.tick(10);
-  assert.equal(restarts, 2, 'a later ad break gets its own try');
+  s.startAd('ad5', TITLE('Cove')); s.tick(2);
+  assert.equal(restarts, 4, 'a later ad break starts afresh');
   s.skipper.stop();
 });
-test('does not restart when the next ad or the video follows by itself', () => {
+test('while saving, reads the ad before restarting', () => {
   let restarts = 0;
-  const s = setup({ restart: () => { restarts++; return true; } });
-  for (const ad of ['ad1', 'ad2', 'ad3']) { s.startAd(ad, TITLE(ad)); s.tick(3); s.media.currentTime = 15; }
-  s.endAd(); s.tick(20);
-  assert.equal(restarts, 0);
+  const s = setup({ readFor: 1500, restart: () => { restarts++; return true; } });
+  s.startAd('ad1', TITLE('Acme')); s.tick(5);
+  assert.deepEqual([s.ads.length, restarts], [1, 0]);
+  s.tick(2);
+  assert.equal(restarts, 1);
   s.skipper.stop();
+});
+test('does not restart for the video itself, or when switched off', () => {
+  let restarts = 0;
+  const restart = () => { restarts++; return true; };
+  const s = setup({ restart });
+  s.tick(10); s.startAd('main', '', 600); s.tick(20);
+  s.startAd('other', '', 600); s.tick(20); // too long to be surely an ad
+  s.skipper.stop();
+  const off = setup({ restart, enabled: () => false });
+  off.startAd('ad1', TITLE('Acme')); off.tick(20);
+  off.skipper.stop();
+  assert.equal(restarts, 0);
 });
 test('a short video restarted before YouTube says the ad is over is not jumped', () => {
   const s = setup({ restart: () => { Object.assign(s.media, { currentSrc: 'again', duration: 90, currentTime: 0 }); return true; } });
-  s.startAd('ad1', TITLE('Acme')); s.tick(17);
+  s.startAd('ad1', TITLE('Acme')); s.tick(13);
   assert.equal(s.media.currentTime, 0);
   s.skipper.stop();
 });

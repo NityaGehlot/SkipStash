@@ -5,6 +5,12 @@
 export const PLAYER = '#movie_player';
 /** The event content.ts sends to reload.ts. */
 export const RELOAD = 'skipstash:reload';
+/** The events reload.ts sends to content.ts, to ask whether to take ads out: when none are being saved, and when they can't be. */
+export const REMOVE = 'skipstash:remove';
+export const REMOVE_UNSAVEABLE = 'skipstash:remove-unsaveable';
+/** Where YouTube gets the description of a video, ads included, and where it keeps the first one. */
+export const VIDEO_DESCRIPTION = /\/youtubei\/v1\/(player|get_watch)\b/;
+export const VIDEO_FIRST_DESCRIPTION = 'ytInitialPlayerResponse';
 /** The event shorts.ts sends to content.ts. */
 export const SHORTS = 'skipstash:shorts';
 /** Where YouTube gets the next Shorts from, and where it keeps the first ones. */

@@ -15,10 +15,9 @@ const LONGEST_UNSKIPPABLE = 180;
 const SURELY_VIDEO = 1500;
 /** After the first ad, the next thing to load may be the video, so wait for YouTube to say so. */
 const NEXT_WAIT = 1000;
-/** An ad still showing this long after being jumped to its end is holding up a closing card. */
-const CARD_WAIT = 750;
-/** Restarting can bring up another ad, so at most one restart in this time. */
-const RESTART_EVERY = 60_000;
+/** Restarting normally leaves no ads. If YouTube adds one anyway, restart again, but never endlessly. */
+const RESTARTS = 3;
+const RESTARTS_WITHIN = 60_000;
 /** After a restart, how long to leave alone whatever plays, since it is probably the video. */
 const RESTART_WAIT = 3000;
 
@@ -32,7 +31,7 @@ type Options = {
   onNotCollecting?: () => void;
   readFor?: number;
   now: () => number;
-  /** Restarts the video to get past a closing card. Returns false if it can't. */
+  /** Restarts the video without its ads. Jumping to the end of an ad instead brings up a closing card. Returns false if it can't. */
   restart?: () => boolean;
 };
 type Media = { src: string; duration: number };
@@ -41,8 +40,6 @@ type Current = { media: Media; since: number; first: boolean; lastRead: string; 
 /** Same thing playing? A length that has not loaded yet matches any. */
 const same = (a: Media | undefined, b: Media) =>
   a !== undefined && a.src === b.src && (a.duration === b.duration || Number.isNaN(a.duration) || Number.isNaN(b.duration));
-
-const atEnd = (video: HTMLVideoElement) => !(video.currentTime < video.duration - 0.5);
 
 function pressable(button: HTMLElement): boolean {
   if ((button as HTMLButtonElement).disabled) return false;
@@ -61,8 +58,7 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
   let reported = new Set<string>(); // during this ad break
   let idle: { media: Media; since: number } | null = null; // what plays while no ad is showing
   let theVideo: Media | undefined;
-  let jumpedAt: number | null = null; // to the end of the current ad
-  let restartedAt = -Infinity;
+  let restarts: number[] = []; // when
   let settling = false; // restarted, and YouTube has not yet said the ad is over
   let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -76,7 +72,6 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
   function finish() {
     restoreSound();
     current = null;
-    jumpedAt = null;
     settling = false;
     reported = new Set();
     clearInterval(timer);
@@ -120,6 +115,15 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
     if (now() - idle!.since >= SURELY_VIDEO && !Number.isNaN(media.duration)) theVideo = media;
   }
 
+  function tryRestart(): boolean {
+    restarts = restarts.filter(t => now() - t < RESTARTS_WITHIN);
+    if (restarts.length >= RESTARTS || !restart()) return false;
+    restarts.push(now());
+    settling = true;
+    current = null;
+    return true;
+  }
+
   function check() {
     const video = player.querySelector<HTMLVideoElement>(VIDEO);
     const media = video && { src: video.currentSrc, duration: video.duration };
@@ -136,17 +140,8 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
     }
     video.muted = true;
 
-    if (settling && now() - restartedAt < RESTART_WAIT) return;
+    if (settling && now() - restarts.at(-1)! < RESTART_WAIT) return;
     settling = false;
-    if (jumpedAt !== null && current && same(current.media, media) && atEnd(video)) {
-      if (now() - jumpedAt >= CARD_WAIT && now() - restartedAt >= RESTART_EVERY) {
-        restartedAt = now();
-        settling = restart();
-        if (settling) return;
-      }
-    } else {
-      jumpedAt = null;
-    }
 
     if (same(theVideo, media)) return; // the ad has not loaded yet, or has already ended
     if (!current || !same(current.media, media)) {
@@ -160,6 +155,10 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
     if (!detailsDone(current)) return;
 
     const button = findSkip(player);
+    const loaded = Number.isFinite(media.duration) && media.duration > 0;
+    const surelyAd = (button || media.duration <= LONGEST_UNSKIPPABLE) && (current.first || now() - current.since >= NEXT_WAIT);
+    if (loaded && surelyAd && tryRestart()) return;
+
     if (button && now() - current.pressedAt >= PRESS_EVERY) {
       const firstPress = !current.clicked;
       current.clicked = true;
@@ -174,7 +173,6 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
     if (!Number.isFinite(duration) || duration <= 0) return;
     if (!current.clicked && duration > LONGEST_UNSKIPPABLE) return;
     if (video.currentTime < duration) video.currentTime = duration;
-    jumpedAt ??= now();
   }
 
   const Observer = player.ownerDocument.defaultView!.MutationObserver;

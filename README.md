@@ -7,7 +7,7 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 - **Stashes skipped video ads** when you're signed in: title, picture, link and how often you've seen each one.
 - **Sorts them by your interests** into "For you" and "Everything else".
 
-> SkipStash skips ads by operating YouTube's own player and taking ads out of the Shorts feed. YouTube's terms don't allow bypassing ads, and
+> SkipStash skips ads by operating YouTube's own player and taking ads out of videos and the Shorts feed. YouTube's terms don't allow bypassing ads, and
 > YouTube changes its player often, so skipping can stop working until SkipStash is updated.
 
 ## Install it
@@ -34,7 +34,8 @@ Press the SkipStash button in your browser's toolbar (it may be under the puzzle
    password** fills one in for you, and your browser will offer to save it.
 2. Choose whether to save skipped ads, and pick what you're into: topics, your own keywords, and any advertisers to
    leave out.
-3. Watch YouTube as usual. Skipped video ads are saved from now on. Shorts ads aren't, because they're removed
+3. Watch YouTube as usual. The first ad of a video shows for a moment so it can be saved, then the video carries on without
+   the rest. In playlists and live streams, ads are removed without being saved. Shorts ads aren't saved either, because they're removed
    before their details load.
 
 To look through them, press the SkipStash button and choose **My Ads**. Ads that match your interests are under
@@ -45,7 +46,7 @@ skipped since you opened the page.
 Change what counts as a match under **Interests** at any time.
 
 The **Save skipped ads** switch, in the SkipStash button's menu, at the top of **My Ads** and in **Settings**, turns saving off and on whenever
-you like. When it's off, ads are still skipped, including in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
+you like. When it's off, video ads are removed before they show, as in Shorts, and ads you've already saved stay in My Ads. Sign in on another computer to see the same ads there.
 
 **My Ads** and **Interests** are at the top of every page, with **Settings** (the gear) beside your account button. **Settings** has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
 or deleting your ads, and your account, including signing out.
@@ -99,7 +100,7 @@ Running your own copy? [Connect Firebase](docs/firebase-setup.md) once to turn o
 
 YouTube has probably renamed something. While an ad plays, right-click the part SkipStash misses (such as the
 Skip button), choose **Inspect**, and add its class name to the matching list in `src/youtube/selectors.ts`.
-For Shorts, how ads are recognized is in `src/youtube/shorts.ts`.
+For Shorts, how ads are recognized is in `src/youtube/shorts.ts`, and for ads removed from videos, in `src/youtube/videoAds.ts`.
 
 ### Tests
 
