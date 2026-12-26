@@ -1,7 +1,7 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fakeYouTube, openBrowser, restart } from './browser.ts';
+import { ask, fakeYouTube, openBrowser, restart, signUp } from './browser.ts';
 
 let b: Awaited<ReturnType<typeof openBrowser>>;
 const asked: string[] = [];
@@ -52,6 +52,43 @@ test('the jump is announced, can be undone without pausing the video, and never 
   assert.deepEqual(new Set(asked.map(u => new URL(u).pathname)), new Set([`/api/skipSegments/${code}`]));
   assert.ok(!asked.join().includes('SECRETVIDEO'));
   await page.close();
+});
+
+test('signed in, a skipped sponsor is saved with its link, and the video is not', async () => {
+  const { popup } = await signUp(b.open);
+  const settings = await b.open('settings.html');
+  await settings.locator('#saveSponsors[aria-checked=true]').waitFor();
+  const description = 'Thanks to Brilliant for sponsoring!\nGet 20% off: https://brilliant.org/workshop?utm_source=yt\n\nInstagram: https://instagram.com/me';
+  const skip = async () => {
+    const page = await fakeYouTube(b.context, [], { description });
+    await page.getByText('Skipped sponsor').waitFor();
+    await page.waitForTimeout(600);
+    await page.close();
+  };
+  const saved = async (n: number) => {
+    let ads: any[] = [];
+    for (let i = 0; i < 40 && ads[0]?.timesSeen !== n; i++) { await popup.waitForTimeout(100); ads = (await ask(popup, { type: 'listAds' })).ads; }
+    return ads;
+  };
+  await skip();
+  await saved(1);
+  await skip();
+  const ads = await saved(2);
+  assert.deepEqual(ads.map(a => [a.advertiser, a.title, a.link, a.timesSeen]), [['Brilliant', 'Sponsor: Brilliant', 'https://brilliant.org/workshop', 2]]);
+  assert.ok(!JSON.stringify(ads).includes('SECRETVIDEO'));
+
+  await ask(popup, { type: 'restoreAd', ad: { ...ads[0], id: 'x', title: 'Shoes', advertiser: 'Acme', link: 'https://acme.example.com/' } });
+  const mine = await b.open('ads.html');
+  await mine.getByRole('tab', { name: 'Everything else' }).click();
+  await mine.getByRole('heading', { name: 'Brilliant', exact: true }).waitFor();
+  await mine.getByText('Video sponsor, seen 2 times, last today').waitFor();
+  await mine.getByRole('button', { name: 'Video sponsors' }).click();
+  assert.equal(await mine.locator('#list article').count(), 1);
+
+  await settings.getByRole('switch', { name: 'Save video sponsors' }).click();
+  await settings.locator('#saveSponsors[aria-checked=false]').waitFor();
+  await skip();
+  assert.equal((await ask(popup, { type: 'listAds' })).ads.find((a: any) => a.advertiser === 'Brilliant').timesSeen, 2);
 });
 
 const SAID: [number, string][] = [

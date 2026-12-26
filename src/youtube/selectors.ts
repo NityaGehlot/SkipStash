@@ -19,6 +19,9 @@ export const SHORTS_FIRST_BATCH = 'ytInitialReelWatchSequenceResponse';
 /** The events content.ts and captions.ts send each other. */
 export const CAPTIONS = 'skipstash:captions';
 export const CAPTIONS_ANSWER = 'skipstash:captions-answer';
+/** The same, for a video's description. */
+export const DESCRIPTION = 'skipstash:description';
+export const DESCRIPTION_ANSWER = 'skipstash:description-answer';
 /** Where YouTube's player gets captions from, and what it shows them in. */
 export const CAPTION_TEXT = '/api/timedtext';
 export const CAPTIONS_SHOWN = '.ytp-caption-window-container';

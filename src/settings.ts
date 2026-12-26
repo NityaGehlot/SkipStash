@@ -17,7 +17,7 @@ const turn = (button: HTMLElement, on: boolean) => button.setAttribute('aria-che
 
 // Skipping
 async function showSkipping() {
-  const { enabled, shorts, wait, sponsors, guessSponsors } = await chrome.storage.local.get(['enabled', 'shorts', 'wait', 'sponsors', 'guessSponsors']);
+  const { enabled, shorts, wait, sponsors, guessSponsors, saveSponsors, saving } = await chrome.storage.local.get(['enabled', 'shorts', 'wait', 'sponsors', 'guessSponsors', 'saveSponsors', 'saving']);
   turn($('enabled'), enabled !== false);
   turn($('wait'), enabled !== false && wait === true);
   $('wait').toggleAttribute('disabled', enabled === false);
@@ -28,16 +28,20 @@ async function showSkipping() {
   const canGuess = enabled !== false && sponsors === true;
   turn($('guessSponsors'), canGuess && guessSponsors !== false);
   $('guessSponsors').toggleAttribute('disabled', !canGuess);
+  const canSave = canGuess && saving !== false;
+  turn($('saveSponsors'), canSave && saveSponsors !== false);
+  $('saveSponsors').toggleAttribute('disabled', !canSave);
+  $('saveSponsorsHint').textContent = canSave ? 'When a sponsored part is skipped, the company and its link are saved. The video isn’t.' : `Needs ${canGuess ? 'Save skipped ads' : 'Skip sponsored parts'} to be on.`;
   $('skipHint').textContent = wait === true ? 'Video ads end as soon as YouTube lets you skip them.' : 'Ads on YouTube are muted and skipped for you.';
   $('shortsHint').textContent = wait === true ? 'Shorts ads have no Skip button, so they show while you wait for it.' : 'Ads are taken out before you scroll to them.';
 }
-for (const name of ['enabled', 'wait', 'shorts', 'guessSponsors']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
+for (const name of ['enabled', 'wait', 'shorts', 'guessSponsors', 'saveSponsors']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
 $('sponsors').onclick = async () => {
   const on = !isOn($('sponsors'));
   if (!on || (await explainSponsors())) await chrome.storage.local.set({ sponsors: on });
 };
 chrome.storage.onChanged.addListener((changes, area) => { // also when changed in the popup
-  if (area === 'local' && (changes.enabled || changes.wait || changes.shorts || changes.sponsors || changes.guessSponsors)) void showSkipping();
+  if (area === 'local' && ['enabled', 'wait', 'shorts', 'sponsors', 'guessSponsors', 'saveSponsors', 'saving'].some(k => changes[k])) void showSkipping();
   if (area === 'local' && changes.showPictures) void picturesOn().then(on => turn($('pictures'), on)); // or in My Ads
 });
 void showSkipping();

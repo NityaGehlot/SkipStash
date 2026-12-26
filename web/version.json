@@ -1,7 +1,10 @@
 {
-  "version": "0.18.0",
-  "news": "SkipStash can now spot sponsors in videos nobody has marked, and asks before skipping them.",
+  "version": "0.19.0",
+  "news": "Sponsors you skip inside videos are now saved to My Ads, with their link.",
   "releases": [
+    { "version": "0.19.0", "changes": [
+      { "title": "Sponsors in My Ads", "text": "Skip a sponsored part, and the company and its link are saved with your ads. Press Video sponsors to see only those." }
+    ] },
     { "version": "0.18.0", "changes": [
       { "title": "Sponsors in unmarked videos", "text": "With Skip sponsored parts on, SkipStash checks a video’s English captions when nobody has marked it. If something sounds like a sponsor, you get a Skip button." }
     ] },

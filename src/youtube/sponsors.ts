@@ -20,6 +20,7 @@ type Options = {
   /** Works out parts from captions, for videos nobody has marked. Fails if it's too early to tell. */
   guess?: (video: string) => Promise<Part[]>;
   guessing?: () => boolean;
+  onSkip?: (video: string, part: Part) => void;
   now: () => number;
 };
 /** 75 as 1:15. */
@@ -33,7 +34,7 @@ type Watching = { id: string; since: number; marked: Search; guessed: Search; do
 const search = (): Search => ({ parts: null, tries: 0, triedAt: 0 });
 
 /** Jumps past the sponsored parts of videos, or offers to, each one once, so going back to one plays it. */
-export function createSponsorSkipper({ page, on, videoId, look, guess, guessing = () => true, now }: Options) {
+export function createSponsorSkipper({ page, on, videoId, look, guess, guessing = () => true, onSkip, now }: Options) {
   let watching: Watching | null = null;
   let notice: { host: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
   let video: HTMLVideoElement | null = null;
@@ -80,6 +81,7 @@ export function createSponsorSkipper({ page, on, videoId, look, guess, guessing 
       const from = video.currentTime, to = Math.min(part.end, duration);
       if (from >= to || from < part.start - 1) return; // they have moved elsewhere
       video.currentTime = to;
+      onSkip?.(w.id, part);
       show(player, `Skipped sponsor, ${length(to - from)}`, 'Undo', () => { if (watching === w && video) video.currentTime = from; }, NOTICE_FOR);
     };
     if (!part.guess) jump();

@@ -1,6 +1,7 @@
 import { linkHost, matchAd } from './match.ts';
 import { keepOnly, picturesFor, picturesOn, retryMissing, stopPictures } from './pictures.ts';
 import { explainPictures } from './dialog.ts';
+import { isSponsor } from './sponsorAd.ts';
 import { poster, showKnown, showPicture } from './poster.ts';
 import { TOPICS } from './topics.ts';
 import type { Preferences, SavedAd } from './types.ts';
@@ -82,7 +83,8 @@ async function remove(entry: Entry, tile: HTMLElement) {
 function card(entry: Entry): HTMLElement {
   const { ad } = entry;
   const host = linkHost(ad.link);
-  const title = ad.title ?? ad.advertiser ?? host;
+  const sponsor = isSponsor(ad);
+  const title = (sponsor ? undefined : ad.title) ?? ad.advertiser ?? host;
   const from = ad.advertiser && ad.advertiser !== title ? ad.advertiser : host;
 
   const favorite = iconButton('star', 'Favorite', 'star');
@@ -105,7 +107,7 @@ function card(entry: Entry): HTMLElement {
   }
   favorite.style.setProperty('--fg', picture.style.getPropertyValue('--fg'));
 
-  const seen = `Seen ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
+  const seen = `${sponsor ? 'Video sponsor, seen' : 'Seen'} ${ad.timesSeen === 1 ? '' : `${ad.timesSeen} times, last `}${lastSeen(ad.lastSeen)}`;
   const about = el('div', { className: 'about' });
   if (ad.link) about.append(el('a', { className: 'visit', href: ad.link, target: '_blank', rel: 'noopener noreferrer', ariaLabel: `Visit ${host}` }, host, icon('out')));
   else if (from) about.append(el('p', { className: 'from', textContent: from }));
@@ -152,10 +154,12 @@ function showTabs() {
   }
 }
 
-/** One chip for each topic that has ads in this tab, when there are at least two. */
+const SPONSORS = { id: 'video-sponsors', label: 'Video sponsors' };
+/** One chip for each topic that has ads in this tab, when there are at least two, and one for sponsors when there are other ads too. */
 function showTopics(here: Entry[]) {
   const found = TOPICS.filter(t => here.some(e => e.topics.includes(t.id)));
-  const present = found.length > 1 ? found : []; // a single topic is nothing to choose from
+  const present: { id: string; label: string }[] = found.length > 1 ? found : []; // a single topic is nothing to choose from
+  if (new Set(here.map(e => e.topics.includes(SPONSORS.id))).size > 1) present.push(SPONSORS);
   $('filter').hidden = present.length === 0;
   if (!present.some(t => t.id === topic)) topic = '';
   $('topics').replaceChildren(...present.map(t => {
@@ -196,7 +200,10 @@ function showAds(ads: SavedAd[], prefs: Preferences) {
   const now = JSON.stringify([ads, topics, keywords, pictures]);
   if (now === onScreen) return;
   onScreen = now;
-  entries = ads.map(ad => ({ ad: { ...ad }, ...matchAd(ad, prefs) }));
+  entries = ads.map(ad => {
+    const { forYou, topics } = matchAd(ad, prefs);
+    return { ad: { ...ad }, forYou, topics: isSponsor(ad) ? [...topics, SPONSORS.id] : topics };
+  });
   show();
 }
 

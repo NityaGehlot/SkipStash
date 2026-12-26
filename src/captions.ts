@@ -1,11 +1,11 @@
-// Runs inside YouTube's own page, where its player can be asked for a video's captions. Does nothing until content.ts asks.
+// Runs inside YouTube's own page, where its player can be asked for a video's captions and description. Does nothing until content.ts asks.
 // Many captions are only sent to YouTube's own player, so it loads them as usual, out of sight, and what it receives is read.
-import { AD_PLAYING_CLASSES, CAPTION_TEXT, CAPTIONS, CAPTIONS_ANSWER, CAPTIONS_SHOWN, PLAYER } from './youtube/selectors.ts';
+import { AD_PLAYING_CLASSES, CAPTION_TEXT, CAPTIONS, CAPTIONS_ANSWER, CAPTIONS_SHOWN, DESCRIPTION, DESCRIPTION_ANSWER, PLAYER } from './youtube/selectors.ts';
 
 type Track = { languageCode?: string; kind?: string };
 type Player = HTMLElement & {
   getVideoData?: () => { video_id?: string; isLive?: boolean };
-  getPlayerResponse?: () => { captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: Track[] } } };
+  getPlayerResponse?: () => { videoDetails?: { videoId?: string; shortDescription?: string }; captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: Track[] } } };
   isSubtitlesOn?: () => boolean;
   loadModule?: (name: string) => void;
   getOption?: (module: string, name: string, how?: object) => unknown;
@@ -97,6 +97,11 @@ async function read(video: string): Promise<string | null | undefined> {
     setTimeout(() => hide.remove(), 500);
   }
 }
+
+document.addEventListener(DESCRIPTION, e => {
+  const details = document.querySelector<Player>(PLAYER)?.getPlayerResponse?.()?.videoDetails;
+  if (details?.videoId === String((e as CustomEvent).detail)) document.dispatchEvent(new CustomEvent(DESCRIPTION_ANSWER, { detail: String(details.shortDescription ?? '') }));
+});
 
 let reading = false;
 document.addEventListener(CAPTIONS, async e => {

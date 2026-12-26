@@ -71,6 +71,9 @@ or deleting your ads, and your account, including signing out.
 
 If YouTube is open when you change how ads are skipped or saved, SkipStash offers to refresh those tabs. Videos pick up where they were, and nothing is refreshed unless you press the button.
 
+**Video sponsors** are saved too, when SkipStash skips a sponsored part. The company and its link come from the video's description, so nothing is saved if the description doesn't
+make clear who it is. Which video it was isn't saved. **Save video sponsors** in Settings turns this off.
+
 ## Change the code
 
 You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) (the current LTS version).
@@ -108,6 +111,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/sponsorTimes.ts`, `src/youtube/sponsors.ts` | Looking up sponsored parts, and jumping past them |
 | `src/captions.ts`, `src/youtube/guess.ts` | Reading a video's captions, and the phrases that give a sponsor away |
+| `src/youtube/company.ts` | Telling who the sponsor is from the video's description |
 | `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
 | `src/dialog.ts` | The questions SkipStash asks before deleting, or before turning on pictures |
 | `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |

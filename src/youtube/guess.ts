@@ -2,7 +2,7 @@
 import type { Part } from '../sponsorTimes.ts';
 
 /** Says outright that someone is paying. */
-const SPONSOR = [
+export const SPONSOR = [
   /\b(?:sponsored|brought to you) by\b/,
   /\bsponsors? (?:of|for) (?:today'?s|this|the) (?:video|episode|show|podcast|portion|section|segment)/,
   /\b(?:today'?s|this video'?s|this episode'?s|our|my) (?:video |episode )?sponsors?\b/,
@@ -13,7 +13,7 @@ const SPONSOR = [
   /\bsupport for (?:this|today'?s) \w+ comes from\b/,
 ];
 /** What is said to get people to buy. `deal` ones are rarely said about anything else. */
-const OFFER: { deal?: true; words: RegExp }[] = [
+export const OFFER: { deal?: true; words: RegExp }[] = [
   { deal: true, words: /\b(?:use|using|enter|with) (?:my |our |the |promo |discount |offer |coupon )*code\b(?! (?:like|from|to|that|which|in|for|and|with|as|is)\b)/ },
   { deal: true, words: /(?:\b\d+ ?%|\b\d+ percent|\bdollars?|\$\d+) (?:\w+ )?off\b/ },
   { deal: true, words: /\bat checkout\b/ },
@@ -27,7 +27,7 @@ const OFFER: { deal?: true; words: RegExp }[] = [
   { words: /\bscan (?:the|this|my) qr code\b/ },
   { words: /\bsign up (?:today|now|for|at|using)\b/ },
 ];
-const NOT_SPONSORED = /\b(?:not|isn'?t|wasn'?t|never|no|aren'?t|without)\b[^.?!]{0,30}$/;
+export const NOT_SPONSORED = /\b(?:not|isn'?t|wasn'?t|never|no|aren'?t|without)\b[^.?!]{0,30}$/;
 const BACK = /\b(?:(?:now )?(?:let'?s |we can |we'?ll )?(?:get |jump |go |move )?back to (?:the|this|today'?s|our) (?:video|show|episode|story|build|topic)|with that (?:out of the way|said|being said)|on with the (?:video|show)|anyways?,? (?:back|let'?s))\b/;
 
 /** Longest quiet stretch, in seconds, within one promotion. */
@@ -58,6 +58,10 @@ export function readCaptions(raw: string): Speech {
 }
 
 type Cue = { from: number; to: number; at: number; kind: number; sponsor: boolean; deal: boolean };
+
+/** What is said during a part. */
+export const saidDuring = ({ text, lines }: Speech, { start, end }: { start: number; end: number }) =>
+  lines.map((l, i) => (l.until > start && l.at < end ? text.slice(l.from, lines[i + 1]?.from) : '')).join('');
 
 export function guessParts({ text, lines }: Speech): Part[] {
   const lineAt = (from: number) => {

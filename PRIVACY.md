@@ -10,6 +10,9 @@
 - your interests, keywords and the advertisers you leave out
 - each skipped video ad's advertiser, title, picture address, link, when it was first and last seen, and how often
 
+When a sponsored part of a video is skipped, the company's name and its link from the video's description are saved in the same way. The video isn't. The link is the one the creator
+gives out, so it can hint at whose video it was. **Save video sponsors** in Settings turns this off.
+
 The sign-up page (hosted on GitHub Pages) passes your login to the extension and keeps nothing itself. If you let your
 browser save your password, that is between you and your browser. While saving is off, ad details aren't read.
 

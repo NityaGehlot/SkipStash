@@ -2,10 +2,12 @@
 import type { CapturedAd } from './types.ts';
 import { keepMode, lastMode } from './mode.ts';
 import { CHECK_EVERY } from './update.ts';
-import { AD_PLAYING_CLASSES, CAPTIONS, CAPTIONS_ANSWER, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
+import { AD_PLAYING_CLASSES, CAPTIONS, CAPTIONS_ANSWER, DESCRIPTION, DESCRIPTION_ANSWER, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 import { createSponsorSkipper } from './youtube/sponsors.ts';
-import { guessParts, readCaptions } from './youtube/guess.ts';
+import { findCompanies } from './youtube/company.ts';
+import { guessParts, readCaptions, saidDuring, type Speech } from './youtube/guess.ts';
+import { sponsorAd } from './sponsorAd.ts';
 import type { Part } from './sponsorTimes.ts';
 
 const lastTime = lastMode();
@@ -17,6 +19,7 @@ let shorts = true;
 let wait = lastTime === 'wait';
 let sponsors = false;
 let guessing = true;
+let savingSponsors = true;
 let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
@@ -27,13 +30,14 @@ const effect = (s: Record<string, unknown>) =>
   s.enabled === false ? 'off' : [s.wait === true ? 'wait' : s.shorts !== false, s.saving !== false].join();
 let loadedWith: string | undefined;
 
-chrome.storage.local.get([...SETTINGS, 'sponsors', 'guessSponsors', 'signedIn']).then(s => {
+chrome.storage.local.get([...SETTINGS, 'sponsors', 'guessSponsors', 'saveSponsors', 'signedIn']).then(s => {
   loadedWith = effect(s);
   enabled = s.enabled !== false;
   shorts = s.shorts !== false;
   wait = s.wait === true;
   sponsors = s.sponsors === true;
   guessing = s.guessSponsors !== false;
+  savingSponsors = s.saveSponsors !== false;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
   remember();
@@ -46,6 +50,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.wait) wait = changes.wait.newValue === true;
   if (changes.sponsors) sponsors = changes.sponsors.newValue === true;
   if (changes.guessSponsors) guessing = changes.guessSponsors.newValue !== false;
+  if (changes.saveSponsors) savingSponsors = changes.saveSponsors.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
   remember();
@@ -93,8 +98,8 @@ function attach() {
 attach();
 setInterval(attach, 500);
 
-/** Asks captions.ts, in the page itself, what is said in a video, and looks for a sponsor in it. */
-const guess = (video: string) => new Promise<Part[]>((done, fail) => {
+/** Asks captions.ts, in the page itself, what is said in a video. Null if it has no captions to read. */
+const askCaptions = (video: string) => new Promise<Speech | null>((done, fail) => {
   const finish = () => { document.removeEventListener(CAPTIONS_ANSWER, hear); clearTimeout(late); };
   const hear = (e: Event) => {
     try {
@@ -102,13 +107,40 @@ const guess = (video: string) => new Promise<Part[]>((done, fail) => {
       if (answer.video !== video) return;
       finish();
       if (answer.text === undefined) throw new Error('Too early');
-      done(answer.text ? guessParts(readCaptions(answer.text)) : []);
+      done(answer.text ? readCaptions(answer.text) : null);
     } catch (problem) { finish(); fail(problem); }
   };
   const late = setTimeout(() => { finish(); fail(new Error('No answer')); }, 15_000);
   document.addEventListener(CAPTIONS_ANSWER, hear);
   document.dispatchEvent(new CustomEvent(CAPTIONS, { detail: video }));
 });
+let heard: { video: string; speech: Speech | null } | undefined; // the last video's
+async function captionsOf(video: string) {
+  if (heard?.video !== video) heard = { video, speech: await askCaptions(video) };
+  return heard.speech;
+}
+function descriptionOf(video: string): string {
+  let description = '';
+  const hear = (e: Event) => { description = String((e as CustomEvent).detail); };
+  document.addEventListener(DESCRIPTION_ANSWER, hear);
+  document.dispatchEvent(new CustomEvent(DESCRIPTION, { detail: video })); // answered before this returns
+  document.removeEventListener(DESCRIPTION_ANSWER, hear);
+  return description;
+}
+
+/** Saves the company behind a skipped part to My Ads, if it can be told. Which video it was is never kept. */
+async function saveSponsor(video: string, part: Part) {
+  if (!collecting() || !savingSponsors) return;
+  const description = descriptionOf(video);
+  if (!description) return;
+  let companies = findCompanies(description);
+  if (companies.length !== 1 && guessing) { // unclear, but what is said may settle it
+    const speech = await captionsOf(video).catch(() => null);
+    if (speech) companies = findCompanies(description, saidDuring(speech, part));
+  }
+  const [company] = companies;
+  if (company) send({ type: 'ad', ad: sponsorAd(company.advertiser, company.link, Date.now()) });
+}
 
 const sponsorSkipper = createSponsorSkipper({
   page: document,
@@ -119,8 +151,12 @@ const sponsorSkipper = createSponsorSkipper({
     if (!answer?.parts) throw new Error('No answer');
     return answer.parts;
   },
-  guess,
+  guess: async video => {
+    const speech = await captionsOf(video);
+    return speech ? guessParts(speech) : [];
+  },
   guessing: () => guessing,
+  onSkip: (video, part) => void saveSponsor(video, part),
   now: Date.now,
 });
 setInterval(sponsorSkipper.check, 500);

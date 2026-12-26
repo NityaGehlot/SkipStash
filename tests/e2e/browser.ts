@@ -79,7 +79,7 @@ export type FakeAd = { title: string; site: string; skippable?: boolean; /** Mil
  * sent with the page and again with each reload, an ad that reaches its end holds up a closing card for 5 seconds, and
  * Skip buttons ignore presses made by scripts.
  */
-export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO', inserted = 0, again = [{ title: 'Third Ad', site: 'third.example.com' }] as FakeAd[], /** What is said, as [second, words]. */ said = null as [number, string][] | null } = {}) {
+export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO', inserted = 0, again = [{ title: 'Third Ad', site: 'third.example.com' }] as FakeAd[], /** What is said, as [second, words]. */ said = null as [number, string][] | null, description = '' } = {}) {
   const page = await context.newPage();
   const describe = (list: FakeAd[]) => JSON.stringify({ videoDetails: { videoId: 'SECRETVIDEO' }, ...(list.length && { adPlacements: list, adSlots: [1], playerAds: [1] }) });
   await page.route('https://www.youtube.com/**', r => r.request().url().includes('/api/timedtext')
@@ -104,7 +104,7 @@ player.getPlayerState = () => video.paused ? 2 : 1;
 // Captions, like YouTube's: a choice made through 'track' is remembered, and each track is fetched when it is chosen.
 const TRACKS = ${JSON.stringify(said ? [{ languageCode: 'de' }, { languageCode: 'en', kind: 'asr' }] : [])};
 let captions = { loaded: false, track: null }; window.captionLog = [];
-player.getPlayerResponse = () => ({ captions: { playerCaptionsTracklistRenderer: { captionTracks: TRACKS } } });
+player.getPlayerResponse = () => ({ videoDetails: { videoId: 'SECRETVIDEO', shortDescription: ${JSON.stringify(description)} }, captions: { playerCaptionsTracklistRenderer: { captionTracks: TRACKS } } });
 player.isSubtitlesOn = () => captions.loaded && !!captions.track;
 player.loadModule = () => { setTimeout(() => { captions.loaded = true; }, 200); };
 player.getOption = (m, name) => name === 'tracklist' ? (captions.loaded ? TRACKS : []) : captions.track ?? {};
