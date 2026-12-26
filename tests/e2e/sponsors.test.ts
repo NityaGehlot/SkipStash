@@ -1,14 +1,16 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { fakeYouTube, openBrowser } from './browser.ts';
+import { fakeYouTube, openBrowser, restart } from './browser.ts';
 
 let b: Awaited<ReturnType<typeof openBrowser>>;
 const asked: string[] = [];
+let marked = true;
 before(async () => {
   b = await openBrowser();
   await b.context.route('https://sponsor.ajay.app/**', r => {
     asked.push(r.request().url());
+    if (!marked) return r.fulfill({ status: 404, body: 'Not Found' });
     return r.fulfill({ json: [
       { videoID: 'ANOTHERVID0', segments: [{ segment: [0, 90], category: 'sponsor', actionType: 'skip', videoDuration: 100 }] },
       { videoID: 'SECRETVIDEO', segments: [{ segment: [2, 47], category: 'sponsor', actionType: 'skip', videoDuration: 100 }] },
@@ -50,4 +52,32 @@ test('the jump is announced, can be undone without pausing the video, and never 
   assert.deepEqual(new Set(asked.map(u => new URL(u).pathname)), new Set([`/api/skipSegments/${code}`]));
   assert.ok(!asked.join().includes('SECRETVIDEO'));
   await page.close();
+});
+
+const SAID: [number, string][] = [
+  [0, 'Hello and welcome to the workshop.'], [5, 'This video is sponsored by Acme VPN.'], [10, 'It keeps you safe on hotel wifi.'], [20, 'I use it on every device I own.'],
+  [30, 'Use the link in the description'], [34, 'and get 20% off your first year.'], [40, 'So, the first thing to do is open the box.'], [46, 'It is full of parts.'],
+];
+test('in a video nobody has marked, its captions are read out of sight and a skip is offered', async () => {
+  marked = false;
+  await restart(b); // it remembers answers
+  const settings = await b.open('settings.html');
+  await settings.locator('#guessSponsors[aria-checked=true]').waitFor();
+  const page = await fakeYouTube(b.context, [], { said: SAID });
+  await page.getByText('This sounds like a sponsor').waitFor({ timeout: 12_000 });
+  assert.ok((await time(page)) < 15, 'not skipped unasked');
+  const after = await page.evaluate(() => ({ log: (window as any).captionLog, seen: (window as any).captionSeen, kept: localStorage.getItem('yt-player-sticky-caption'), native: /native code/.test(String(XMLHttpRequest.prototype.open)) }));
+  assert.deepEqual(after.log, ['en', 'off'], 'on for a moment, then off again');
+  assert.equal(after.seen, false, 'never seen');
+  assert.equal(after.kept, null, 'the choice YouTube remembers is as it was');
+  await page.getByRole('button', { name: /^Skip 0:/ }).click();
+  await page.waitForFunction(() => document.querySelector('video')!.currentTime >= 38);
+  await page.getByText('Skipped sponsor').waitFor();
+  await page.close();
+  await settings.getByRole('switch', { name: 'Look for unmarked sponsors' }).click();
+  await settings.locator('#guessSponsors[aria-checked=false]').waitFor();
+  const quiet = await fakeYouTube(b.context, [], { said: SAID });
+  await quiet.waitForFunction(() => document.querySelector('video')!.currentTime > 7);
+  assert.deepEqual(await quiet.evaluate(() => (window as any).captionLog), []);
+  await quiet.close();
 });

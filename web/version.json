@@ -1,7 +1,10 @@
 {
-  "version": "0.17.0",
-  "news": "SkipStash can now jump past sponsored parts inside videos. Turn it on in Settings.",
+  "version": "0.18.0",
+  "news": "SkipStash can now spot sponsors in videos nobody has marked, and asks before skipping them.",
   "releases": [
+    { "version": "0.18.0", "changes": [
+      { "title": "Sponsors in unmarked videos", "text": "With Skip sponsored parts on, SkipStash checks a video’s English captions when nobody has marked it. If something sounds like a sponsor, you get a Skip button." }
+    ] },
     { "version": "0.17.0", "changes": [
       { "title": "Skip sponsored parts", "text": "Jump past paid promotions inside videos, with Undo if you want to watch one. It’s off until you turn it on in Settings." }
     ] },

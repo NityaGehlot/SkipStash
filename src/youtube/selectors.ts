@@ -16,6 +16,12 @@ export const SHORTS = 'skipstash:shorts';
 /** Where YouTube gets the next Shorts from, and where it keeps the first ones. */
 export const SHORTS_BATCH = '/youtubei/v1/reel/reel_watch_sequence';
 export const SHORTS_FIRST_BATCH = 'ytInitialReelWatchSequenceResponse';
+/** The events content.ts and captions.ts send each other. */
+export const CAPTIONS = 'skipstash:captions';
+export const CAPTIONS_ANSWER = 'skipstash:captions-answer';
+/** Where YouTube's player gets captions from, and what it shows them in. */
+export const CAPTION_TEXT = '/api/timedtext';
+export const CAPTIONS_SHOWN = '.ytp-caption-window-container';
 export const VIDEO = 'video';
 
 /** The player has one of these classes while an ad is playing. */

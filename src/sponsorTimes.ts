@@ -2,7 +2,7 @@
 const LIST = 'https://sponsor.ajay.app/api/skipSegments/';
 
 /** A sponsored part, in seconds. `length` is how long the video was when it was marked, or 0 if that isn't known. */
-export type Part = { start: number; end: number; length: number };
+export type Part = { start: number; end: number; length: number; /** Worked out from captions, so ask before skipping. */ guess?: boolean };
 
 /** Picks one video's parts out of the answer, which covers every video whose code starts the same. */
 export function readParts(answer: unknown, video: string): Part[] {

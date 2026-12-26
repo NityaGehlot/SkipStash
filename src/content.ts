@@ -2,9 +2,10 @@
 import type { CapturedAd } from './types.ts';
 import { keepMode, lastMode } from './mode.ts';
 import { CHECK_EVERY } from './update.ts';
-import { AD_PLAYING_CLASSES, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
+import { AD_PLAYING_CLASSES, CAPTIONS, CAPTIONS_ANSWER, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 import { createSponsorSkipper } from './youtube/sponsors.ts';
+import { guessParts, readCaptions } from './youtube/guess.ts';
 import type { Part } from './sponsorTimes.ts';
 
 const lastTime = lastMode();
@@ -15,6 +16,7 @@ let shorts = true;
 /** Leave ads alone until YouTube's Skip button appears. */
 let wait = lastTime === 'wait';
 let sponsors = false;
+let guessing = true;
 let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
@@ -25,12 +27,13 @@ const effect = (s: Record<string, unknown>) =>
   s.enabled === false ? 'off' : [s.wait === true ? 'wait' : s.shorts !== false, s.saving !== false].join();
 let loadedWith: string | undefined;
 
-chrome.storage.local.get([...SETTINGS, 'sponsors', 'signedIn']).then(s => {
+chrome.storage.local.get([...SETTINGS, 'sponsors', 'guessSponsors', 'signedIn']).then(s => {
   loadedWith = effect(s);
   enabled = s.enabled !== false;
   shorts = s.shorts !== false;
   wait = s.wait === true;
   sponsors = s.sponsors === true;
+  guessing = s.guessSponsors !== false;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
   remember();
@@ -42,6 +45,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.shorts) shorts = changes.shorts.newValue !== false;
   if (changes.wait) wait = changes.wait.newValue === true;
   if (changes.sponsors) sponsors = changes.sponsors.newValue === true;
+  if (changes.guessSponsors) guessing = changes.guessSponsors.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
   remember();
@@ -89,6 +93,23 @@ function attach() {
 attach();
 setInterval(attach, 500);
 
+/** Asks captions.ts, in the page itself, what is said in a video, and looks for a sponsor in it. */
+const guess = (video: string) => new Promise<Part[]>((done, fail) => {
+  const finish = () => { document.removeEventListener(CAPTIONS_ANSWER, hear); clearTimeout(late); };
+  const hear = (e: Event) => {
+    try {
+      const answer = JSON.parse((e as CustomEvent).detail) as { video: string; text?: string | null };
+      if (answer.video !== video) return;
+      finish();
+      if (answer.text === undefined) throw new Error('Too early');
+      done(answer.text ? guessParts(readCaptions(answer.text)) : []);
+    } catch (problem) { finish(); fail(problem); }
+  };
+  const late = setTimeout(() => { finish(); fail(new Error('No answer')); }, 15_000);
+  document.addEventListener(CAPTIONS_ANSWER, hear);
+  document.dispatchEvent(new CustomEvent(CAPTIONS, { detail: video }));
+});
+
 const sponsorSkipper = createSponsorSkipper({
   page: document,
   on: () => enabled && sponsors,
@@ -98,6 +119,8 @@ const sponsorSkipper = createSponsorSkipper({
     if (!answer?.parts) throw new Error('No answer');
     return answer.parts;
   },
+  guess,
+  guessing: () => guessing,
   now: Date.now,
 });
 setInterval(sponsorSkipper.check, 500);

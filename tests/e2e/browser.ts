@@ -79,10 +79,12 @@ export type FakeAd = { title: string; site: string; skippable?: boolean; /** Mil
  * sent with the page and again with each reload, an ad that reaches its end holds up a closing card for 5 seconds, and
  * Skip buttons ignore presses made by scripts.
  */
-export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO', inserted = 0, again = [{ title: 'Third Ad', site: 'third.example.com' }] as FakeAd[] } = {}) {
+export async function fakeYouTube(context: BrowserContext, ads: FakeAd[], { videoFirst = false, url = 'watch?v=SECRETVIDEO', inserted = 0, again = [{ title: 'Third Ad', site: 'third.example.com' }] as FakeAd[], /** What is said, as [second, words]. */ said = null as [number, string][] | null } = {}) {
   const page = await context.newPage();
   const describe = (list: FakeAd[]) => JSON.stringify({ videoDetails: { videoId: 'SECRETVIDEO' }, ...(list.length && { adPlacements: list, adSlots: [1], playerAds: [1] }) });
-  await page.route('https://www.youtube.com/**', r => r.request().url().includes('/youtubei/v1/player')
+  await page.route('https://www.youtube.com/**', r => r.request().url().includes('/api/timedtext')
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ events: (said ?? []).map(([at, words]) => ({ tStartMs: at * 1000, dDurationMs: 4000, segs: [{ utf8: words }] })) }) })
+    : r.request().url().includes('/youtubei/v1/player')
     ? r.fulfill({ contentType: 'application/json', body: describe(again) })
     : r.fulfill({ contentType: 'text/html', body: `<!doctype html>
 <div id="movie_player"><video></video><div id="overlay"></div></div>
@@ -99,6 +101,21 @@ const playVideo = () => { playing = null; player.classList.remove('ad-showing');
 player.getVideoData = () => ({ video_id: 'SECRETVIDEO', isLive: false });
 player.getCurrentTime = () => playing ? spot : video.currentTime;
 player.getPlayerState = () => video.paused ? 2 : 1;
+// Captions, like YouTube's: a choice made through 'track' is remembered, and each track is fetched when it is chosen.
+const TRACKS = ${JSON.stringify(said ? [{ languageCode: 'de' }, { languageCode: 'en', kind: 'asr' }] : [])};
+let captions = { loaded: false, track: null }; window.captionLog = [];
+player.getPlayerResponse = () => ({ captions: { playerCaptionsTracklistRenderer: { captionTracks: TRACKS } } });
+player.isSubtitlesOn = () => captions.loaded && !!captions.track;
+player.loadModule = () => { setTimeout(() => { captions.loaded = true; }, 200); };
+player.getOption = (m, name) => name === 'tracklist' ? (captions.loaded ? TRACKS : []) : captions.track ?? {};
+player.setOption = (m, name, value) => {
+  if (name === 'track') { captions.track = value.languageCode ? value : null; localStorage.setItem('yt-player-sticky-caption', String(!!captions.track)); }
+  window.captionLog.push(captions.track?.languageCode ?? 'off');
+  if (!captions.track) return;
+  const box = document.querySelector('.ytp-caption-window-container') ?? player.appendChild(Object.assign(document.createElement('div'), { className: 'ytp-caption-window-container', textContent: 'caption' }));
+  window.captionSeen ||= getComputedStyle(box).visibility === 'visible';
+  const x = new XMLHttpRequest(); x.open('GET', '/api/timedtext?v=SECRETVIDEO&lang=' + captions.track.languageCode + '&fmt=json3'); x.send();
+};
 player.seekTo = t => { video.currentTime = t; };
 player.loadVideoById = async (id, at) => {
   window.log.push('reloaded'); window.starts.push(at);

@@ -33,11 +33,14 @@ Skipping works right away, on videos and in Shorts, with no account.
 ### Skip sponsored parts
 
 Turn on **Settings** → **Skipping** → **Skip sponsored parts** to jump past paid promotions inside videos. A note says how much was skipped, with **Undo**. Each part is
-skipped once, so you can go back to it. The times come from viewers, through [SponsorBlock](https://sponsor.ajay.app), so videos nobody has marked play as normal.
+skipped once, so you can go back to it. The times come from viewers, through [SponsorBlock](https://sponsor.ajay.app), and SkipStash jumps past them by itself.
+
+If nobody has marked a video, SkipStash looks for a sponsor in its English captions. That's a guess, so it only shows a **Skip** button and leaves the choice to you. To read the captions, it
+has YouTube's player load them for a moment, out of sight, then puts them back as they were. **Look for unmarked sponsors** in Settings turns this off.
 
 ### If YouTube warns you about ad blockers
 
-Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then changes nothing in YouTube's page, apart from the note about a skipped sponsor if you use that. Ads play as
+Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then leaves ads in YouTube's page, instead of taking them out. Ads play as
 normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button, and ads in Shorts, play in full, and
 an ad's closing card may show for a few seconds. With an account, ads can still be saved. YouTube can still notice that ads are cut short, so this makes a warning less likely, not impossible.
 
@@ -104,6 +107,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/page.ts` | Decides whether anything runs inside YouTube's own page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/sponsorTimes.ts`, `src/youtube/sponsors.ts` | Looking up sponsored parts, and jumping past them |
+| `src/captions.ts`, `src/youtube/guess.ts` | Reading a video's captions, and the phrases that give a sponsor away |
 | `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
 | `src/dialog.ts` | The questions SkipStash asks before deleting, or before turning on pictures |
 | `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |

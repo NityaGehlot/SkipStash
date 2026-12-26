@@ -32,7 +32,7 @@ export const explainSponsors = async () => (await question('Skip sponsored parts
   el('ul', {},
     el('li', { textContent: 'For each video you open, SponsorBlock gets a short code that many videos share, not the video itself' }),
     el('li', { textContent: 'It can see your internet address, as any website can' }),
-    el('li', { textContent: 'Videos nobody has marked play as normal' })),
+    el('li', { textContent: 'If nobody has marked a video, SkipStash checks its captions on your computer, and asks before skipping' })),
   el('p', { className: 'hint', textContent: 'Promotions help pay the people who make videos. You can press Undo to watch one, or turn this off in Settings.' }),
 ], { label: 'Turn on' }, () => true)) === true;
 
