@@ -2,7 +2,7 @@
 import type { CapturedAd } from './types.ts';
 import { keepMode, lastMode } from './mode.ts';
 import { CHECK_EVERY } from './update.ts';
-import { PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS } from './youtube/selectors.ts';
+import { AD_PLAYING_CLASSES, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
 const lastTime = lastMode();
@@ -16,7 +16,14 @@ let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
-chrome.storage.local.get(['enabled', 'shorts', 'wait', 'signedIn', 'saving']).then(s => {
+const SETTINGS = ['enabled', 'shorts', 'wait', 'saving'];
+/** What the settings come to on this page. Two that come to the same need no refresh. */
+const effect = (s: Record<string, unknown>) =>
+  s.enabled === false ? 'off' : [s.wait === true ? 'wait' : s.shorts !== false, s.saving !== false].join();
+let loadedWith: string | undefined;
+
+chrome.storage.local.get([...SETTINGS, 'signedIn']).then(s => {
+  loadedWith = effect(s);
   enabled = s.enabled !== false;
   shorts = s.shorts !== false;
   wait = s.wait === true;
@@ -78,5 +85,24 @@ attach();
 setInterval(attach, 500);
 
 // Lets the background worker tell which YouTube tabs SkipStash is working in, and wakes it for its daily look for a newer version.
-chrome.runtime.onMessage.addListener((msg, _sender, reply) => { if (msg === 'there?') reply(true); });
+// Settings pages ask whether this tab still follows older settings, and refresh it if the person says so.
+chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
+  if (msg === 'there?') reply(true);
+  if (msg === 'refresh') refresh();
+  if (msg !== 'changed?') return;
+  chrome.storage.local.get(SETTINGS).then(s => reply(loadedWith !== undefined && loadedWith !== effect(s)));
+  return true;
+});
+/** Reloads the page, with its video picking up where it was. */
+function refresh() {
+  const player = document.querySelector(PLAYER);
+  const video = player?.querySelector<HTMLVideoElement>(VIDEO);
+  const inAd = AD_PLAYING_CLASSES.some(c => player?.classList.contains(c));
+  if (location.pathname !== '/watch' || !video || inAd || !Number.isFinite(video.duration) || video.ended || video.currentTime < 5) return location.reload();
+  const url = new URL(location.href);
+  url.searchParams.set('t', `${Math.floor(video.currentTime)}s`);
+  url.hash = ''; // with one, only the hash might change and nothing would load
+  if (url.href === location.href) location.reload();
+  else location.replace(url);
+}
 if (window === window.top) chrome.storage.local.get(['oldTabs', 'updateCheckedAt']).then(s => { if (s.oldTabs || Date.now() - Number(s.updateCheckedAt ?? 0) > CHECK_EVERY) send({ type: 'started' }); });

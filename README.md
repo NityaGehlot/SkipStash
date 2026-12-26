@@ -31,7 +31,7 @@ Skipping works right away, on videos and in Shorts, with no account.
 
 ### If YouTube warns you about ad blockers
 
-Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then refresh YouTube. SkipStash then changes nothing in YouTube's page. Ads play as
+Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then changes nothing in YouTube's page. Ads play as
 normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button, and ads in Shorts, play in full, and
 an ad's closing card may show for a few seconds. With an account, ads can still be saved. YouTube can still notice that ads are cut short, so this makes a warning less likely, not impossible.
 
@@ -59,6 +59,8 @@ you like. When it's off, video ads are removed before they show, as in Shorts, a
 
 **My Ads** and **Interests** are at the top of every page, with **Settings** (the gear) beside your account button. **Settings** has the rest: skipping on videos and in Shorts, light or dark colors, company pictures, downloading
 or deleting your ads, and your account, including signing out.
+
+If YouTube is open when you change how ads are skipped or saved, SkipStash offers to refresh those tabs. Videos pick up where they were, and nothing is refreshed unless you press the button.
 
 ## Change the code
 

@@ -113,6 +113,15 @@ async function oldTabs(): Promise<number[]> {
   await showMark();
   return ids;
 }
+/** YouTube tabs still following settings from before the last change. */
+async function changedTabs(): Promise<number[]> {
+  const tabs = await chrome.tabs.query({ url: 'https://www.youtube.com/*' });
+  const changed = await Promise.all(tabs.map(async t => {
+    if (t.id === undefined || t.discarded) return [];
+    return chrome.tabs.sendMessage(t.id, 'changed?', { frameId: 0 }).then(yes => (yes === true ? [t.id!] : []), () => []);
+  }));
+  return changed.flat();
+}
 /** The mark on the icon: the popup has something to say. */
 async function showMark() {
   const { oldTabs } = await chrome.storage.local.get('oldTabs');
@@ -150,6 +159,11 @@ async function answer(msg: any): Promise<object> {
   if (msg.type === 'refreshTabs') {
     await Promise.all((await oldTabs()).map(id => chrome.tabs.reload(id)));
     return {}; // each tab says 'started' once it is back
+  }
+  if (msg.type === 'changedTabs') return { count: (await changedTabs()).length };
+  if (msg.type === 'refreshChanged') {
+    await Promise.all((await changedTabs()).map(id => chrome.tabs.sendMessage(id, 'refresh', { frameId: 0 }).catch(() => undefined)));
+    return {};
   }
   if (msg.type === 'status') {
     const user = await cloud?.user();

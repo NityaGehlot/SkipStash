@@ -177,7 +177,7 @@ export function drawUpdate(update: Update | null) {
 
 /** The notice in the corner of a page. Once closed it stays closed in this tab, and is back when SkipStash is next opened. */
 export function updateAlert(update: Update | null, open: () => unknown) {
-  document.querySelector('.alert')?.remove();
+  document.querySelector('.alert:not(.changed)')?.remove();
   if (!update || sessionStorage.getItem('closedUpdate') === update.version) return;
   const go = el('button', { className: 'primary', onclick: open }, 'Update now');
   const close = el('button', { className: 'round', title: 'Dismiss', onclick: () => {
@@ -190,5 +190,41 @@ export function updateAlert(update: Update | null, open: () => unknown) {
   box.setAttribute('role', 'status');
   document.body.append(box);
 }
-/** For the extension's own pages. */
-export const alertUpdates = () => watchUpdate(update => updateAlert(update, () => chrome.tabs.create({ url: 'update.html' })));
+
+/** After a setting that YouTube follows is changed, offers to refresh the tabs still using the old one. Says nothing if there are none. */
+export function offerRefresh() {
+  let box: HTMLElement | undefined;
+  const check = async () => {
+    const { count } = await ask<{ count: number }>({ type: 'changedTabs' });
+    box?.remove(); // changed back, or refreshed by hand
+    box = undefined;
+    if (count) show(count);
+  };
+  function show(count: number) {
+    const title = el('h2', {}, 'Refresh YouTube?');
+    const text = el('p', {}, `${count === 1 ? 'An open YouTube tab is' : `${count} open YouTube tabs are`} still using your old setting. Videos pick up where they were.`);
+    const go = el('button', { className: 'primary', onclick: async () => {
+      go.disabled = true;
+      await ask({ type: 'refreshChanged' });
+      title.textContent = 'YouTube refreshed';
+      text.textContent = 'Your new setting is on.';
+      go.remove();
+      setTimeout(() => mine.remove(), 2500);
+    } }, 'Refresh YouTube');
+    const close = el('button', { className: 'round', title: 'Dismiss', onclick: () => mine.remove() }, icon('remove') as SVGElement);
+    close.setAttribute('aria-label', 'Dismiss');
+    const inPopup = document.body.classList.contains('popup');
+    const mine = el('aside', { className: `newer changed${inPopup ? '' : ' alert'}` }, el('img', { src: 'icon128.png', alt: '' }), title, text, go, close);
+    mine.setAttribute('role', 'status');
+    if (inPopup) $('hero').after(mine);
+    else document.body.append(mine);
+    box = mine;
+  }
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && document.visibilityState === 'visible' && ['enabled', 'wait', 'shorts', 'saving'].some(k => changes[k])) void check();
+  });
+  document.addEventListener('visibilitychange', () => { if (box?.isConnected && document.visibilityState === 'visible') void check(); });
+}
+
+/** The corner notices of the extension's own pages. */
+export const alerts = () => { offerRefresh(); return watchUpdate(update => updateAlert(update, () => chrome.tabs.create({ url: 'update.html' }))); };

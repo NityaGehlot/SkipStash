@@ -1,7 +1,10 @@
 {
-  "version": "0.15.0",
-  "news": "If YouTube warns you about ad blockers, there’s now a backup: skip ads once the Skip button appears.",
+  "version": "0.16.0",
+  "news": "When a changed setting needs YouTube refreshed, SkipStash now offers to do it for you.",
   "releases": [
+    { "version": "0.16.0", "changes": [
+      { "title": "YouTube, refreshed for you", "text": "Change how ads are skipped or saved, and SkipStash offers to refresh the YouTube tabs you have open. Videos pick up where they were." }
+    ] },
     { "version": "0.15.0", "changes": [
       { "title": "A backup way to skip", "text": "If YouTube warns you about ad blockers, turn on Wait for the Skip button in Settings. Ads end as soon as YouTube offers to skip them." }
     ] },

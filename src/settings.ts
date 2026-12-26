@@ -2,7 +2,7 @@ import { toCsv } from './csv.ts';
 import { confirmDelete, explainPictures } from './dialog.ts';
 import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
 import type { SavedAd } from './types.ts';
-import { $, accountMenu, alertUpdates, ask, drawUpdate, el, linkToSite, openAccount, remembered, run, savingSwitch, signOut, watchUpdate } from './ui.ts';
+import { $, accountMenu, alerts, ask, drawUpdate, el, linkToSite, openAccount, remembered, run, savingSwitch, signOut, watchUpdate } from './ui.ts';
 
 const note = $('note');
 let clearing: ReturnType<typeof setTimeout>;
@@ -87,7 +87,7 @@ follow();
 $('version').textContent = `SkipStash ${chrome.runtime.getManifest().version}`;
 let updateReady = false;
 void watchUpdate(update => { updateReady = update !== null; drawUpdate(update); });
-void alertUpdates();
+void alerts();
 new IntersectionObserver(([e]) => document.body.classList.toggle('sees-update', e.isIntersecting)).observe($('update')); // no need to say it twice
 $('checkUpdate').onclick = () => act($('checkUpdate'), async () => {
   await ask({ type: 'checkForUpdate' });
