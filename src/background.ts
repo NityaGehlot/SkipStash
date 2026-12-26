@@ -1,8 +1,10 @@
 // The background worker: accounts, saving ads, and answering the popup and pages.
+import { APART, setApart } from './apart.ts';
 import { connectCloud } from './cloud.ts';
 import { isBlocked } from './match.ts';
 import { createQueue, line } from './queue.ts';
 import { SITE } from './site.ts';
+import { isSponsor } from './sponsorAd.ts';
 import { sponsorTimes } from './sponsorTimes.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
 import { CHECK_EVERY, pendingUpdate, readUpdate } from './update.ts';
@@ -10,6 +12,7 @@ import type { CapturedAd, Preferences, SavedAd, Stash } from './types.ts';
 
 const cloud = connectCloud();
 const queue = createQueue(chrome.storage.local);
+void chrome.storage.local.get(APART).then(s => { const now = setApart(s); if (now) void chrome.storage.local.set(now); });
 let closing = false; // while an account is being deleted, save nothing
 
 // The YouTube script reads this to know whether to collect ad details.
@@ -71,7 +74,8 @@ async function adSeen(ad: CapturedAd) {
   const user = await cloud?.user();
   if (!user || closing) return;
   const prefs = await prefsFor(user.uid);
-  if (!prefs.saving) return; // perhaps just switched off on another computer
+  const { saveSponsors } = await chrome.storage.local.get('saveSponsors');
+  if (!(isSponsor(ad) ? saveSponsors !== false : prefs.saving)) return; // perhaps just switched off on another computer
   await queue.enqueue(user.uid, ad); // stored here first, so nothing is lost if the browser closes
   await sendWaiting(user.uid, prefs);
 }

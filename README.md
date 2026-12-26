@@ -36,13 +36,14 @@ Turn on **Settings** → **Skipping** → **Skip sponsored parts** to jump past 
 skipped once, so you can go back to it. The times come from viewers, through [SponsorBlock](https://sponsor.ajay.app), and SkipStash jumps past them by itself.
 
 If nobody has marked a video, SkipStash looks for a sponsor in its English captions. That's a guess, so it only shows a **Skip** button and leaves the choice to you. To read the captions, it
-has YouTube's player load them for a moment, out of sight, then puts them back as they were. **Look for unmarked sponsors** in Settings turns this off.
+has YouTube's player load them for a moment, out of sight, then puts them back as they were. **Look for unmarked sponsors** in Settings turns this off, and also works on its own, without SponsorBlock.
 
 ### If YouTube warns you about ad blockers
 
 Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then leaves ads in YouTube's page, instead of taking them out. Ads play as
-normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button, and ads in Shorts, play in full, and
+normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button play in full, and
 an ad's closing card may show for a few seconds. With an account, ads can still be saved. YouTube can still notice that ads are cut short, so this makes a warning less likely, not impossible.
+Ads in Shorts are still taken out. If the warnings go on, turn off **Skip ads in Shorts** too.
 
 ## Save the ads you skip
 
@@ -73,6 +74,10 @@ If YouTube is open when you change how ads are skipped or saved, SkipStash offer
 
 **Video sponsors** are saved too, when SkipStash skips a sponsored part. The company and its link come from the video's description, so nothing is saved if the description doesn't
 make clear who it is. Which video it was isn't saved. **Save video sponsors** in Settings turns this off.
+
+At the top of **My Ads**, choose **All**, **YouTube ads** or **Video sponsors**.
+
+Every switch in **Settings** works by itself. The big switch in the SkipStash button's menu turns all skipping off, and back on as it was.
 
 ## Change the code
 

@@ -44,12 +44,36 @@ export async function showPicture(box: HTMLElement, link: string, find: (link: s
   }
 }
 
+/** Widths of the lettering, from wide to narrow: the largest each is set, and the smallest before trying the next. In % of the poster's width. */
+const WIDTHS = [
+  { stretch: 125, name: 'expanded', most: 15, least: 11 }, { stretch: 87.5, name: 'semi-condensed', most: 10.5, least: 8.6 },
+  { stretch: 75, name: 'condensed', most: 9, least: 7.4 }, { stretch: 62.5, name: 'extra-condensed', most: 8, least: 6.4 },
+] as const;
+const ROOM = 98;
+const FONT = '850 100px Anybody';
+const pen = document.createElement('canvas').getContext('2d')!;
+let fontReady = false;
+const font = document.fonts.load(FONT).then(() => { fontReady = true; });
+
+/** Sets a headline as large as fits on one line. One too long to read that way takes more lines, broken only between words. */
+function fitLine(h2: HTMLElement, title: string) {
+  const set = ({ stretch, name, most }: (typeof WIDTHS)[number], text: string[]) => {
+    pen.font = FONT;
+    pen.fontStretch = name;
+    const size = Math.min(most, (ROOM * 100) / Math.max(...text.map(t => pen.measureText(t).width)));
+    h2.style.setProperty('--size', `${size.toFixed(2)}cqi`);
+    h2.style.setProperty('--stretch', `${stretch}%`);
+    return size;
+  };
+  if (WIDTHS.some(w => set(w, [title]) >= w.least)) return h2.classList.add('line');
+  set({ ...WIDTHS[2], most: 7.6 } as unknown as (typeof WIDTHS)[number], title.split(/\s+/));
+}
+
 export function poster(title: string, from: string, image?: string): HTMLElement {
   let n = 0;
   for (const c of from.toLowerCase()) n = (n * 31 + c.codePointAt(0)!) >>> 0;
   const [bg, fg] = COLORS[n % COLORS.length];
-  const size = title.length <= 10 ? ' short' : title.length > 44 ? ' long' : '';
-  const box = el('div', { className: `poster${size}` });
+  const box = el('div', { className: 'poster' });
   box.style.setProperty('--bg', bg);
   box.style.setProperty('--fg', fg);
   if (image) {
@@ -57,6 +81,9 @@ export function poster(title: string, from: string, image?: string): HTMLElement
     img.onerror = () => img.remove();
     box.append(img);
   }
-  box.append(el('h2', { textContent: title }));
+  const h2 = el('h2', { textContent: title });
+  if (fontReady) fitLine(h2, title);
+  else void font.then(() => fitLine(h2, title));
+  box.append(h2);
   return box;
 }

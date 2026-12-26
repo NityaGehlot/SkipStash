@@ -17,6 +17,8 @@ type Options = {
   /** The video this page is for, if any. */
   videoId: () => string | null;
   look: (video: string) => Promise<Part[]>;
+  /** Whether to look up parts that viewers have marked. */
+  looking?: () => boolean;
   /** Works out parts from captions, for videos nobody has marked. Fails if it's too early to tell. */
   guess?: (video: string) => Promise<Part[]>;
   guessing?: () => boolean;
@@ -34,7 +36,7 @@ type Watching = { id: string; since: number; marked: Search; guessed: Search; do
 const search = (): Search => ({ parts: null, tries: 0, triedAt: 0 });
 
 /** Jumps past the sponsored parts of videos, or offers to, each one once, so going back to one plays it. */
-export function createSponsorSkipper({ page, on, videoId, look, guess, guessing = () => true, onSkip, now }: Options) {
+export function createSponsorSkipper({ page, on, videoId, look, looking = () => true, guess, guessing = () => true, onSkip, now }: Options) {
   let watching: Watching | null = null;
   let notice: { host: HTMLElement; timer: ReturnType<typeof setTimeout> } | null = null;
   let video: HTMLVideoElement | null = null;
@@ -67,12 +69,13 @@ export function createSponsorSkipper({ page, on, videoId, look, guess, guessing 
     }
     const w = watching;
     if (!w) return;
-    find(w.marked, () => look(w.id));
-    if (!w.marked.parts || !player || !video || video.seeking || AD_PLAYING_CLASSES.some(c => player.classList.contains(c))) return;
+    if (looking()) find(w.marked, () => look(w.id));
+    const marked = looking() ? w.marked.parts : [];
+    if (!marked || !player || !video || video.seeking || AD_PLAYING_CLASSES.some(c => player.classList.contains(c))) return;
     const { currentTime: time, duration } = video;
     if (!Number.isFinite(duration)) return;
-    if (guess && guessing() && !w.marked.parts.length && time > 0) find(w.guessed, () => guess(w.id));
-    const part = [...w.marked.parts, ...(guessing() && w.guessed.parts || [])].find(p => !w.done.has(p) && time >= p.start && time < p.end - 0.5);
+    if (guess && guessing() && !marked.length && time > 0) find(w.guessed, () => guess(w.id));
+    const part = [...marked, ...(guessing() && w.guessed.parts || [])].find(p => !w.done.has(p) && time >= p.start && time < p.end - 0.5);
     if (!part) return;
     if (part.length ? Math.abs(part.length - duration) > SAME_LENGTH : now() - w.since < NEW_VIDEO_WAIT) return;
     w.done.add(part);

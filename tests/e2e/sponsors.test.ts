@@ -67,7 +67,7 @@ test('signed in, a skipped sponsor is saved with its link, and the video is not'
   };
   const saved = async (n: number) => {
     let ads: any[] = [];
-    for (let i = 0; i < 40 && ads[0]?.timesSeen !== n; i++) { await popup.waitForTimeout(100); ads = (await ask(popup, { type: 'listAds' })).ads; }
+    for (let i = 0; i < 40 && !ads.some(a => a.timesSeen === n); i++) { await popup.waitForTimeout(100); ads = (await ask(popup, { type: 'listAds' })).ads; }
     return ads;
   };
   await skip();
@@ -82,13 +82,36 @@ test('signed in, a skipped sponsor is saved with its link, and the video is not'
   await mine.getByRole('tab', { name: 'Everything else' }).click();
   await mine.getByRole('heading', { name: 'Brilliant', exact: true }).waitFor();
   await mine.getByText('Video sponsor, seen 2 times, last today').waitFor();
+  for (const [id, title] of [['y', 'SeatGeek'], ['z', 'Get anime for only $5.99/mo for 4 months']]) await ask(popup, { type: 'restoreAd', ad: { ...ads[0], id, title, advertiser: 'Acme' } });
+  await mine.reload();
+  await mine.locator('.poster h2.line').nth(3).waitFor();
+  assert.deepEqual(await mine.locator('.poster h2').evaluateAll(all => all.filter(h => h.scrollWidth > h.clientWidth || h.clientHeight > parseFloat(getComputedStyle(h).fontSize) * 1.5).map(h => h.textContent)), [], 'names fit on one line');
+  for (const id of ['y', 'z']) await ask(popup, { type: 'deleteAd', id });
+  await mine.reload();
+  await mine.locator('.poster h2.line').nth(1).waitFor();
+  const shown = () => mine.locator('#list h2').allTextContents();
   await mine.getByRole('button', { name: 'Video sponsors' }).click();
-  assert.equal(await mine.locator('#list article').count(), 1);
+  assert.deepEqual(await shown(), ['Brilliant']);
+  await mine.getByRole('button', { name: 'YouTube ads' }).click();
+  assert.deepEqual(await shown(), ['Shoes']);
+  await mine.reload(); // your place is kept
+  await mine.locator('[data-source=ads][aria-pressed=true]').waitFor();
+  assert.deepEqual(await shown(), ['Shoes']);
+  await mine.getByRole('button', { name: 'All', exact: true }).click();
+  assert.equal((await shown()).length, 2);
+
+  // Saving sponsors, and skipping them, doesn't depend on ads being saved or skipped.
+  await ask(popup, { type: 'setSaving', saving: false });
+  for (const name of ['Skip ads', 'Skip ads in Shorts']) await settings.getByRole('switch', { name, exact: true }).click();
+  await settings.locator('#shorts[aria-checked=false]').waitFor();
+  await popup.getByText('Skipping sponsors').waitFor();
+  await skip();
+  assert.equal((await saved(3)).find(a => a.advertiser === 'Brilliant').timesSeen, 3);
 
   await settings.getByRole('switch', { name: 'Save video sponsors' }).click();
   await settings.locator('#saveSponsors[aria-checked=false]').waitFor();
   await skip();
-  assert.equal((await ask(popup, { type: 'listAds' })).ads.find((a: any) => a.advertiser === 'Brilliant').timesSeen, 2);
+  assert.equal((await ask(popup, { type: 'listAds' })).ads.find((a: any) => a.advertiser === 'Brilliant').timesSeen, 3);
 });
 
 const SAID: [number, string][] = [

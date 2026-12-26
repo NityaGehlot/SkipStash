@@ -1,3 +1,4 @@
+import { skips } from './apart.ts';
 import { toCsv } from './csv.ts';
 import { confirmDelete, explainPictures, explainSponsors } from './dialog.ts';
 import { keepOnly, picturesOn, stopPictures } from './pictures.ts';
@@ -15,33 +16,27 @@ async function act(button: HTMLElement, action: () => Promise<string | void>) {
 const isOn = (button: HTMLElement) => button.getAttribute('aria-checked') === 'true';
 const turn = (button: HTMLElement, on: boolean) => button.setAttribute('aria-checked', String(on));
 
-// Skipping
+// Skipping. Each switch works by itself, whatever the others say.
+const SWITCHES = ['enabled', 'wait', 'shorts', 'sponsors', 'guessSponsors', 'saveSponsors'];
 async function showSkipping() {
-  const { enabled, shorts, wait, sponsors, guessSponsors, saveSponsors, saving } = await chrome.storage.local.get(['enabled', 'shorts', 'wait', 'sponsors', 'guessSponsors', 'saveSponsors', 'saving']);
-  turn($('enabled'), enabled !== false);
-  turn($('wait'), enabled !== false && wait === true);
-  $('wait').toggleAttribute('disabled', enabled === false);
-  turn($('shorts'), enabled !== false && wait !== true && shorts !== false);
-  $('shorts').toggleAttribute('disabled', enabled === false || wait === true);
-  turn($('sponsors'), enabled !== false && sponsors === true);
-  $('sponsors').toggleAttribute('disabled', enabled === false);
-  const canGuess = enabled !== false && sponsors === true;
-  turn($('guessSponsors'), canGuess && guessSponsors !== false);
-  $('guessSponsors').toggleAttribute('disabled', !canGuess);
-  const canSave = canGuess && saving !== false;
-  turn($('saveSponsors'), canSave && saveSponsors !== false);
-  $('saveSponsors').toggleAttribute('disabled', !canSave);
-  $('saveSponsorsHint').textContent = canSave ? 'When a sponsored part is skipped, the company and its link are saved. The video isn’t.' : `Needs ${canGuess ? 'Save skipped ads' : 'Skip sponsored parts'} to be on.`;
-  $('skipHint').textContent = wait === true ? 'Video ads end as soon as YouTube lets you skip them.' : 'Ads on YouTube are muted and skipped for you.';
-  $('shortsHint').textContent = wait === true ? 'Shorts ads have no Skip button, so they show while you wait for it.' : 'Ads are taken out before you scroll to them.';
+  const s = await chrome.storage.local.get(SWITCHES);
+  for (const [name, on] of Object.entries(skips(s))) turn($(name), on);
+  turn($('wait'), s.wait === true);
+  turn($('saveSponsors'), s.saveSponsors !== false);
+  const skipping = s.enabled !== false, wait = s.wait === true;
+  $('skipHint').textContent = skipping && wait ? 'Video ads end as soon as YouTube lets you skip them.' : 'Ads on videos are muted and skipped for you.';
+  $('waitHint').textContent = `A backup if YouTube warns you about ad blockers. Ads play until YouTube’s Skip button appears, then end. Ads without one play in full.${skipping ? '' : ' Used when Skip ads is on.'}`;
+  $('shortsHint').textContent = `Ads are taken out before you scroll to them.${wait ? ' If YouTube still warns you, turn this off too.' : ''}`;
 }
 for (const name of ['enabled', 'wait', 'shorts', 'guessSponsors', 'saveSponsors']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
 $('sponsors').onclick = async () => {
-  const on = !isOn($('sponsors'));
-  if (!on || (await explainSponsors())) await chrome.storage.local.set({ sponsors: on });
+  if (isOn($('sponsors'))) return chrome.storage.local.set({ sponsors: false });
+  const { guessSponsors, saveSponsors } = await chrome.storage.local.get(['guessSponsors', 'saveSponsors']);
+  const guess = guessSponsors !== false; // the first time, looking in captions comes with it
+  if (await explainSponsors(guess, saveSponsors !== false)) await chrome.storage.local.set({ sponsors: true, guessSponsors: guess });
 };
 chrome.storage.onChanged.addListener((changes, area) => { // also when changed in the popup
-  if (area === 'local' && ['enabled', 'wait', 'shorts', 'sponsors', 'guessSponsors', 'saveSponsors', 'saving'].some(k => changes[k])) void showSkipping();
+  if (area === 'local' && SWITCHES.some(k => changes[k])) void showSkipping();
   if (area === 'local' && changes.showPictures) void picturesOn().then(on => turn($('pictures'), on)); // or in My Ads
 });
 void showSkipping();

@@ -28,7 +28,7 @@ Firebase console. Pictures in My Ads load from wherever the advertiser or YouTub
 **Skipping sponsored parts** is off until you turn it on. While it's on, each video you open is looked up on
 [SponsorBlock](https://sponsor.ajay.app). It gets the first 4 characters of a scrambled code of the video, which many videos share, so it isn't told which one you're
 watching. It can see your IP address, as with any website. SkipStash doesn't store these lookups.
-If the list has nothing on a video, SkipStash looks for a sponsor in its captions. That happens on your computer, and nothing about it is stored or sent to anyone. The captions themselves come from YouTube, as when you turn them on.
+**Look for unmarked sponsors** finds sponsors in a video's captions, when the list has nothing on it or isn't used. That happens on your computer, and nothing about it is stored or sent to anyone. The captions themselves come from YouTube, as when you turn them on.
 
 **Company pictures** are off until you turn them on, and your browser asks you first. While they're on, opening My Ads
 makes your computer visit the web pages of your saved ads to find a picture, without cookies. Those companies can see that visit

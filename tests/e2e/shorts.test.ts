@@ -43,7 +43,7 @@ test('Shorts can be left alone while other ads are skipped', async () => {
 });
 test('switched off, Shorts are left as YouTube sends them', async () => {
   const popup = await b.open('popup.html');
-  await popup.getByRole('switch', { name: 'Skip ads' }).click();
+  await popup.getByRole('switch', { name: 'Skipping' }).click();
   await popup.getByText('Not skipping').waitFor();
   assert.deepEqual(await shorts(), { first: ['a', 'ad1', 'b'], next: ['c', 'ad2', 'd'], ok: true, url: true });
 });

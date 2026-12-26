@@ -9,7 +9,7 @@ after(() => b.context.close());
 
 test('the switch works signed out and is remembered', async () => {
   const popup = await b.open('popup.html');
-  const sw = popup.getByRole('switch', { name: 'Skip ads' });
+  const sw = popup.getByRole('switch', { name: 'Skipping' });
   assert.equal(await sw.getAttribute('aria-checked'), 'true');
   await sw.click();
   await popup.reload();
@@ -95,7 +95,7 @@ test('saving can be switched off and on, stays in step everywhere, and survives 
   const inPopup = popup.getByRole('switch', { name: 'Save skipped ads' });
   const inPage = page.locator('[role=switch][aria-label="Save skipped ads"]');
   await page.getByRole('heading', { name: 'My Ads' }).waitFor();
-  const on = 'Skipped video ads are saved to My Ads.', off = 'Ads are still skipped, but none are saved.';
+  const on = 'Skipped video ads are saved to My Ads.', off = 'Skipped video ads aren’t saved.';
   await popup.getByText(on).waitFor();
   await inPopup.click();
   await popup.getByText(off).waitFor();

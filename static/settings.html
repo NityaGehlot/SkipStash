@@ -42,11 +42,11 @@
           <h2>Skipping</h2>
           <div class="rows">
             <div class="setting">
-              <div><h3>Skip ads</h3><p id="skipHint" class="hint">Ads on YouTube are muted and skipped for you.</p></div>
+              <div><h3>Skip ads</h3><p id="skipHint" class="hint">Ads on videos are muted and skipped for you.</p></div>
               <button id="enabled" type="button" role="switch" aria-checked="true" aria-label="Skip ads"></button>
             </div>
             <div class="setting">
-              <div><h3>Wait for the Skip button</h3><p class="hint">A backup if YouTube warns you about ad blockers. Ads play until YouTube’s Skip button appears, then end. Ads without one play in full.</p></div>
+              <div><h3>Wait for the Skip button</h3><p id="waitHint" class="hint">A backup if YouTube warns you about ad blockers. Ads play until YouTube’s Skip button appears, then end. Ads without one play in full.</p></div>
               <button id="wait" type="button" role="switch" aria-checked="false" aria-label="Wait for the Skip button"></button>
             </div>
             <div class="setting">
@@ -58,8 +58,8 @@
               <button id="sponsors" type="button" role="switch" aria-checked="false" aria-label="Skip sponsored parts"></button>
             </div>
             <div class="setting">
-              <div><h3>Look for unmarked sponsors</h3><p class="hint">If nobody has marked a video, SkipStash reads its English captions and asks before skipping. This stays on your computer.</p></div>
-              <button id="guessSponsors" type="button" role="switch" aria-checked="false" aria-label="Look for unmarked sponsors" disabled></button>
+              <div><h3>Look for unmarked sponsors</h3><p class="hint">Reads a video’s English captions, and asks before skipping what sounds like a sponsor. This stays on your computer.</p></div>
+              <button id="guessSponsors" type="button" role="switch" aria-checked="false" aria-label="Look for unmarked sponsors"></button>
             </div>
           </div>
         </section>
@@ -71,8 +71,8 @@
               <button id="saving" type="button" role="switch" aria-checked="true" aria-label="Save skipped ads" disabled></button>
             </div>
             <div class="setting">
-              <div><h3>Save video sponsors</h3><p id="saveSponsorsHint" class="hint"></p></div>
-              <button id="saveSponsors" type="button" role="switch" aria-checked="false" aria-label="Save video sponsors" disabled></button>
+              <div><h3>Save video sponsors</h3><p class="hint">When a sponsored part is skipped, the company and its link are saved. The video isn’t.</p></div>
+              <button id="saveSponsors" type="button" role="switch" aria-checked="false" aria-label="Save video sponsors"></button>
             </div>
             <div class="setting">
               <div><h3>Company pictures</h3><p class="hint">Show a picture from each company’s website instead of a color.</p></div>

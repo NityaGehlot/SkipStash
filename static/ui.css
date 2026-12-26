@@ -178,12 +178,12 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .heading { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
 .heading h2 { font-size: 16px; }
 .heading .setting { gap: 14px; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 40px 0 36px; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 20px; margin: 40px 0 36px; }
 .tabs { display: flex; padding: 4px; border-radius: 99px; background: var(--wash); position: relative; isolation: isolate; }
 .tabs::before { content: ''; position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--raised); border-radius: 99px; box-shadow: 0 2px 8px #15231b1f; }
 .tabs.ready::before { transition: transform .2s var(--glide), width .2s var(--glide); }
 .tabs button, .tabs button:hover { background: none; padding: 9px 18px; color: var(--soft); }
-.tabs [aria-selected=true], .tabs [aria-selected=true]:hover { color: var(--ink); }
+.tabs :is([aria-selected=true], [aria-pressed=true]), .tabs :is([aria-selected=true], [aria-pressed=true]):hover { color: var(--ink); }
 .tabs span { font-weight: 500; opacity: .7; }
 .search { flex: 1 1 200px; max-width: 360px; margin-left: auto; position: relative; }
 .search svg { position: absolute; left: 16px; top: 14px; color: var(--soft); pointer-events: none; }
@@ -195,9 +195,8 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .poster { container-type: inline-size; aspect-ratio: 1200 / 630; border-radius: 20px; padding: 7%; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; background: var(--bg); color: var(--fg); transition: filter .15s; }
 .ad:has(.visit:hover) .poster { filter: brightness(.95); }
 [data-theme=dark] .ad:has(.visit:hover) .poster { filter: brightness(1.1); }
-.poster h2 { font: 850 9.4cqi/1.02 Anybody, sans-serif; font-stretch: 92%; letter-spacing: -.015em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: .06em; }
-.poster.short h2 { font-size: 15cqi; font-stretch: 125%; }
-.poster.long h2 { font-size: 7.6cqi; font-stretch: 78%; }
+.poster h2 { font: 850 var(--size, 9.4cqi)/1.02 Anybody, sans-serif; font-stretch: var(--stretch, 92%); letter-spacing: -.015em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; padding-bottom: .06em; }
+.poster:not(.photo) h2.line { white-space: nowrap; }
 .poster img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; margin-bottom: auto; background: #fff; }
 .about { padding: 10px 4px 0; line-height: 1.4; }
 .about .hint { font-size: 14px; }
@@ -269,7 +268,8 @@ html:has(.question[open]) .page { min-height: 100vh; }
 .ad:has(.photo) .about { padding-top: 2px; } .ad:has(.photo) :is(.visit, .from) { font-size: 14px; font-weight: 500; color: var(--soft); }
 @keyframes appear { from { opacity: 0; } }
 /* My Ads filter */
-.filter { display: flex; align-items: center; gap: 16px; }
+#sources { margin-left: auto; }
+.filter { display: flex; align-items: center; gap: 16px; flex-basis: 100%; }
 .filter > span { color: var(--soft); font-weight: 600; flex: none; }
 
 /* Settings: sections listed on the left, their options on the right */

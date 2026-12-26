@@ -13,21 +13,21 @@ import type { Part } from './sponsorTimes.ts';
 const lastTime = lastMode();
 
 // Until the settings are read:
-let enabled = lastTime !== null;
-let shorts = true;
+let enabled = lastTime.mode !== null && lastTime.mode !== 'off';
+let shorts = lastTime.shorts;
 /** Leave ads alone until YouTube's Skip button appears. */
-let wait = lastTime === 'wait';
+let wait = lastTime.mode === 'wait';
 let sponsors = false;
-let guessing = true;
+let guessing = false;
 let savingSponsors = true;
-let signedIn = lastTime === 'save';
+let signedIn = lastTime.mode === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
 const SETTINGS = ['enabled', 'shorts', 'wait', 'saving'];
 /** What the settings come to on this page. Two that come to the same need no refresh. */
 const effect = (s: Record<string, unknown>) =>
-  s.enabled === false ? 'off' : [s.wait === true ? 'wait' : s.shorts !== false, s.saving !== false].join();
+  [s.enabled === false ? 'off' : [s.wait === true, s.saving !== false], s.shorts !== false].join();
 let loadedWith: string | undefined;
 
 chrome.storage.local.get([...SETTINGS, 'sponsors', 'guessSponsors', 'saveSponsors', 'signedIn']).then(s => {
@@ -36,7 +36,7 @@ chrome.storage.local.get([...SETTINGS, 'sponsors', 'guessSponsors', 'saveSponsor
   shorts = s.shorts !== false;
   wait = s.wait === true;
   sponsors = s.sponsors === true;
-  guessing = s.guessSponsors !== false;
+  guessing = s.guessSponsors === true;
   savingSponsors = s.saveSponsors !== false;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
@@ -49,7 +49,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.shorts) shorts = changes.shorts.newValue !== false;
   if (changes.wait) wait = changes.wait.newValue === true;
   if (changes.sponsors) sponsors = changes.sponsors.newValue === true;
-  if (changes.guessSponsors) guessing = changes.guessSponsors.newValue !== false;
+  if (changes.guessSponsors) guessing = changes.guessSponsors.newValue === true;
   if (changes.saveSponsors) savingSponsors = changes.saveSponsors.newValue !== false;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
@@ -58,7 +58,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 const collecting = () => signedIn && saving;
-const remember = () => keepMode(!enabled ? null : wait ? 'wait' : collecting() ? 'save' : 'skip');
+const remember = () => keepMode(!enabled ? 'off' : wait ? 'wait' : collecting() ? 'save' : 'skip', shorts);
 
 function send(msg: object) {
   try {
@@ -68,7 +68,7 @@ function send(msg: object) {
   }
 }
 
-document.addEventListener(SHORTS, e => { if (enabled && shorts && !wait) e.preventDefault(); });
+document.addEventListener(SHORTS, e => { if (shorts) e.preventDefault(); });
 
 document.addEventListener(REMOVE, e => {
   if (!enabled || wait || collecting()) return;
@@ -130,7 +130,7 @@ function descriptionOf(video: string): string {
 
 /** Saves the company behind a skipped part to My Ads, if it can be told. Which video it was is never kept. */
 async function saveSponsor(video: string, part: Part) {
-  if (!collecting() || !savingSponsors) return;
+  if (!signedIn || !savingSponsors) return;
   const description = descriptionOf(video);
   if (!description) return;
   let companies = findCompanies(description);
@@ -144,7 +144,8 @@ async function saveSponsor(video: string, part: Part) {
 
 const sponsorSkipper = createSponsorSkipper({
   page: document,
-  on: () => enabled && sponsors,
+  on: () => sponsors || guessing,
+  looking: () => sponsors,
   videoId: () => (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null),
   look: async video => {
     const answer = await chrome.runtime.sendMessage({ type: 'sponsors', video }) as { parts?: Part[] } | undefined;

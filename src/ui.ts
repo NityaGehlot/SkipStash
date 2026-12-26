@@ -130,7 +130,7 @@ export async function savingSwitch(button: HTMLElement, note: HTMLElement) {
   const isOn = () => button.getAttribute('aria-checked') === 'true';
   const show = (on: boolean) => {
     button.setAttribute('aria-checked', String(on));
-    $('savingHint').textContent = on ? 'Skipped video ads are saved to My Ads.' : 'Ads are still skipped, but none are saved.';
+    $('savingHint').textContent = on ? 'Skipped video ads are saved to My Ads.' : 'Skipped video ads aren’t saved.';
   };
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && changes.saving) show(changes.saving.newValue !== false);

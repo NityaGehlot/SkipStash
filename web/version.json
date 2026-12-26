@@ -1,7 +1,12 @@
 {
-  "version": "0.19.0",
-  "news": "Sponsors you skip inside videos are now saved to My Ads, with their link.",
+  "version": "0.20.0",
+  "news": "Every switch in Settings now works by itself, and My Ads can show only YouTube ads or only video sponsors.",
   "releases": [
+    { "version": "0.20.0", "changes": [
+      { "title": "Switches that work alone", "text": "Turn skipping on or off separately for video ads, Shorts and sponsored parts. Saving ads and saving sponsors are separate too." },
+      { "title": "YouTube ads or video sponsors", "text": "My Ads has a new filter for where an ad came from, apart from the topics." },
+      { "title": "Names that fit", "text": "Names on ad cards are sized to stay on one line, and never break in the middle of a word." }
+    ] },
     { "version": "0.19.0", "changes": [
       { "title": "Sponsors in My Ads", "text": "Skip a sponsored part, and the company and its link are saved with your ads. Press Video sponsors to see only those." }
     ] },

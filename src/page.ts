@@ -2,7 +2,6 @@
 import { lastMode } from './mode.ts';
 import './captions.ts';
 
-if (lastMode() !== 'wait') {
-  void import('./reload.ts');
-  void import('./shorts.ts');
-}
+const { mode, shorts } = lastMode();
+if (mode !== 'wait') void import('./reload.ts');
+if (mode !== 'wait' || shorts) void import('./shorts.ts');

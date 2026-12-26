@@ -8,10 +8,12 @@ import type { Preferences, SavedAd } from './types.ts';
 import { $, accountMenu, alerts, ask, el, goSignIn, icon, openAccount, remembered, run, savingSwitch } from './ui.ts';
 
 type Tab = 'forYou' | 'rest' | 'favorites';
+type Source = 'all' | 'ads' | 'sponsors';
 type Entry = { ad: SavedAd; forYou: boolean; topics: string[] };
 
 let entries: Entry[] = [];
 let tab = (sessionStorage.getItem('tab') ?? 'forYou') as Tab;
+let source = (sessionStorage.getItem('source') ?? 'all') as Source;
 let topic = '';
 const search = $<HTMLInputElement>('search');
 const note = $('note');
@@ -140,26 +142,43 @@ $('notNow').onclick = () => act($('notNow'), async () => {
   await stopPictures();
   return 'You can turn pictures on later in Settings.';
 });
-const inTab = (t: Tab) => entries.filter(e => (t === 'favorites' ? e.ad.favorite : e.forYou === (t === 'forYou')));
+const inTab = (t: Tab) => entries.filter(e => (source === 'all' || isSponsor(e.ad) === (source === 'sponsors')) && (t === 'favorites' ? e.ad.favorite : e.forYou === (t === 'forYou')));
+
+/** Moves a group's mark to the chosen button. */
+function slideTo(button: HTMLElement) {
+  button.parentElement!.style.setProperty('--x', `${button.offsetLeft}px`);
+  button.parentElement!.style.setProperty('--w', `${button.offsetWidth}px`);
+}
+const sources = [...$('sources').querySelectorAll('button')];
+/** YouTube's ads or videos' sponsors: a choice once there are both. */
+function showSources() {
+  $('sources').hidden = new Set(entries.map(e => isSponsor(e.ad))).size < 2;
+  if ($('sources').hidden) source = 'all';
+  for (const b of sources) {
+    b.setAttribute('aria-pressed', String(b.dataset.source === source));
+    if (b.dataset.source === source) slideTo(b);
+  }
+}
+function pickSource(to: Source) {
+  source = to;
+  sessionStorage.setItem('source', to);
+  show();
+}
+sources.forEach(b => (b.onclick = () => pickSource(b.dataset.source as Source)));
 
 function showTabs() {
   for (const t of tabs) {
     const on = t.dataset.tab === tab;
     t.setAttribute('aria-selected', String(on));
     t.querySelector('span')!.textContent = String(inTab(t.dataset.tab as Tab).length);
-    if (on) {
-      t.parentElement!.style.setProperty('--x', `${t.offsetLeft}px`);
-      t.parentElement!.style.setProperty('--w', `${t.offsetWidth}px`);
-    }
+    if (on) slideTo(t);
   }
 }
 
-const SPONSORS = { id: 'video-sponsors', label: 'Video sponsors' };
-/** One chip for each topic that has ads in this tab, when there are at least two, and one for sponsors when there are other ads too. */
+/** One chip for each topic that has ads in this tab, when there are at least two. */
 function showTopics(here: Entry[]) {
   const found = TOPICS.filter(t => here.some(e => e.topics.includes(t.id)));
-  const present: { id: string; label: string }[] = found.length > 1 ? found : []; // a single topic is nothing to choose from
-  if (new Set(here.map(e => e.topics.includes(SPONSORS.id))).size > 1) present.push(SPONSORS);
+  const present = found.length > 1 ? found : []; // a single topic is nothing to choose from
   $('filter').hidden = present.length === 0;
   if (!present.some(t => t.id === topic)) topic = '';
   $('topics').replaceChildren(...present.map(t => {
@@ -173,6 +192,7 @@ function showTopics(here: Entry[]) {
 function show() {
   nearby.disconnect();
   $('stash').hidden = $('searchBox').hidden = entries.length === 0;
+  showSources();
   const here = inTab(tab);
   showTabs();
   showTopics(here);
@@ -184,8 +204,8 @@ function show() {
   $('empty').hidden = found.length > 0;
   if (found.length) return;
   showEmpty(!entries.length
-    ? { title: 'Nothing here yet', text: 'Watch YouTube as usual. Skipped video ads will show up here.', press: 'Open YouTube', go: 'https://www.youtube.com/' }
-    : here.length ? { title: 'No ads match', text: 'Try another word or topic.', press: 'Clear filters', go: () => { search.value = topic = ''; show(); } } : EMPTY[tab]);
+    ? { title: 'Nothing here yet', text: 'Watch YouTube as usual. Skipped ads and video sponsors will show up here.', press: 'Open YouTube', go: 'https://www.youtube.com/' }
+    : here.length || source !== 'all' ? { title: 'No ads match', text: 'Try another word or filter.', press: 'Clear filters', go: () => { search.value = topic = ''; pickSource('all'); } } : EMPTY[tab]);
 }
 function openTab(to: Tab) {
   tab = to;
@@ -200,10 +220,7 @@ function showAds(ads: SavedAd[], prefs: Preferences) {
   const now = JSON.stringify([ads, topics, keywords, pictures]);
   if (now === onScreen) return;
   onScreen = now;
-  entries = ads.map(ad => {
-    const { forYou, topics } = matchAd(ad, prefs);
-    return { ad: { ...ad }, forYou, topics: isSponsor(ad) ? [...topics, SPONSORS.id] : topics };
-  });
+  entries = ads.map(ad => ({ ad: { ...ad }, ...matchAd(ad, prefs) }));
   show();
 }
 
@@ -224,8 +241,8 @@ document.addEventListener('keydown', e => { // like YouTube, / goes to the searc
   search.focus();
 });
 search.oninput = show;
-document.fonts.ready.then(() => { showTabs(); setTimeout(() => tabs[0].parentElement!.classList.add('ready'), 100); }); // the first time, the mark is simply there
-window.addEventListener('resize', showTabs);
+document.fonts.ready.then(() => { showTabs(); showSources(); setTimeout(() => document.querySelectorAll('.tabs').forEach(t => t.classList.add('ready')), 100); }); // the first time, the mark is simply there
+window.addEventListener('resize', () => { showTabs(); showSources(); });
 
 $('refresh').onclick = async () => {
   $('refresh').classList.add('busy');

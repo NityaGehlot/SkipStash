@@ -1,22 +1,29 @@
+import { SKIPS, skips, switchAll } from './apart.ts';
 import { $, ask, drawUpdate, linkToSite, offerRefresh, remembered, run, savingSwitch, type Status, watchOldTabs, watchUpdate } from './ui.ts';
 
 const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
 
-let shorts = true;
-let wait = false;
-function showEnabled(on: boolean) {
+const KEYS = [...SKIPS, 'wait', 'before'];
+/** The big switch turns all skipping off, and back on as it was. Settings has a switch for each kind. */
+async function showSkipping() {
+  const s = await chrome.storage.local.get(KEYS);
+  const { enabled, shorts, sponsors, guessSponsors } = skips(s);
+  const on = enabled || shorts || sponsors || guessSponsors;
   toggle.setAttribute('aria-checked', String(on));
-  $('state').textContent = on ? 'Skipping ads' : 'Not skipping';
-  $('stateHint').textContent = on && wait ? 'Ads end once YouTube’s Skip button appears.' : on && !shorts ? 'Ads on videos are skipped. Ads in Shorts aren’t.' : on ? 'YouTube ads are skipped, including in Shorts.' : 'YouTube ads show as normal, including in Shorts.';
-  $('warned').hidden = !on || wait;
+  $('state').textContent = enabled || shorts ? 'Skipping ads' : on ? 'Skipping sponsors' : 'Not skipping';
+  $('stateHint').textContent = !on ? 'YouTube ads show as normal, including in Shorts.'
+    : enabled && s.wait === true ? 'Ads end once YouTube’s Skip button appears.'
+    : enabled ? (shorts ? 'YouTube ads are skipped, including in Shorts.' : 'Ads on videos are skipped. Ads in Shorts aren’t.')
+    : shorts ? 'Ads in Shorts are skipped. Ads on videos aren’t.' : 'YouTube ads show as normal.';
+  $('warned').hidden = !enabled || s.wait === true;
   $('hero').classList.toggle('paused', !on);
 }
 toggle.onclick = async () => {
-  const on = toggle.getAttribute('aria-checked') !== 'true';
-  await chrome.storage.local.set({ enabled: on });
-  showEnabled(on);
+  await chrome.storage.local.set(switchAll(await chrome.storage.local.get(KEYS), toggle.getAttribute('aria-checked') !== 'true'));
+  await showSkipping();
 };
+chrome.storage.onChanged.addListener((changes, area) => { if (area === 'local' && KEYS.some(k => changes[k])) void showSkipping(); });
 
 function drawAccount(email: string | null) {
   $('signedOut').hidden = email !== null;
@@ -33,7 +40,7 @@ async function showAccount() {
 
 $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ type: 'signOut' }); await showAccount(); });
 
-chrome.storage.local.get(['enabled', 'shorts', 'wait']).then(s => { shorts = s.shorts !== false; wait = s.wait === true; showEnabled(s.enabled !== false); });
+void showSkipping();
 linkToSite();
 void run(null, note, showAccount);
 void watchOldTabs(note);

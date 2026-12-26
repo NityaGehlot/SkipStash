@@ -162,7 +162,8 @@ test('waiting for the Skip button leaves YouTube’s page alone, and still saves
   const settings = await b.open('settings.html');
   await settings.getByRole('switch', { name: 'Wait for the Skip button' }).click();
   await settings.locator('#wait[aria-checked=true]').waitFor();
-  assert.ok(await settings.getByRole('switch', { name: 'Skip ads in Shorts' }).isDisabled());
+  await settings.locator('#shorts[aria-checked=true]').click(); // its own choice
+  await settings.locator('#shorts[aria-checked=false]').waitFor();
   await noticed();
   const page = await fakeYouTube(b.context, [{ title: 'Patient Pans', site: 'pans.example.com', skippable: true, after: 2500 }]);
   assert.ok(await page.evaluate(() => /native code/.test(String(window.fetch)) && 'value' in Object.getOwnPropertyDescriptor(window, 'ytInitialPlayerResponse')!));
@@ -185,7 +186,7 @@ test('waiting for the Skip button leaves YouTube’s page alone, and still saves
 
 test('switched off, ads play normally', async () => {
   const popup = await b.open('popup.html');
-  await popup.getByRole('switch', { name: 'Skip ads' }).click();
+  await popup.getByRole('switch', { name: 'Skipping' }).click();
   const page = await fakeYouTube(b.context, ADS);
   await page.waitForTimeout(1500);
   const s = await state(page);

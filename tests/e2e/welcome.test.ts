@@ -31,9 +31,9 @@ test('changing a setting offers to refresh YouTube, only while that would make a
   assert.equal(await box.count(), 0);
 
   const popup = await b.open('popup.html');
-  await popup.getByRole('switch', { name: 'Skip ads' }).click();
+  await popup.getByRole('switch', { name: 'Skipping' }).click();
   await popup.locator('.changed').waitFor();
-  await popup.getByRole('switch', { name: 'Skip ads' }).click();
+  await popup.getByRole('switch', { name: 'Skipping' }).click();
   await popup.locator('.changed').waitFor(); // waiting is still new to that tab
   assert.equal(new URL(tube.url()).searchParams.get('t'), null, 'nothing is refreshed without asking');
   await Promise.all([tube.waitForEvent('load'), popup.locator('.changed').getByRole('button', { name: 'Refresh YouTube' }).click()]);
