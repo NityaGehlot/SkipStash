@@ -26,6 +26,16 @@ function question<T>(title: string, body: Node[], yes: { label: string; danger?:
 export const confirmDelete = async (title: string, detail: string, label: string) =>
   (await question(title, [el('p', { textContent: detail })], { label, danger: true }, () => true)) === true;
 
+/** Explains where sponsor times come from, before anything is asked of anyone. */
+export const explainSponsors = async () => (await question('Skip sponsored parts?', [
+  el('p', { textContent: 'SkipStash can jump past paid promotions inside videos. It uses SponsorBlock, a free list where viewers mark when they start and end.' }),
+  el('ul', {},
+    el('li', { textContent: 'For each video you open, SponsorBlock gets a short code that many videos share, not the video itself' }),
+    el('li', { textContent: 'It can see your internet address, as any website can' }),
+    el('li', { textContent: 'Videos nobody has marked play as normal' })),
+  el('p', { className: 'hint', textContent: 'Promotions help pay the people who make videos. You can press Undo to watch one, or turn this off in Settings.' }),
+], { label: 'Turn on' }, () => true)) === true;
+
 /** Turns company pictures on, after explaining the browser's own question, whose words no extension can change. */
 export async function explainPictures(): Promise<'on' | 'refused' | 'cancelled'> {
   const answer = await question('Your browser will ask you to confirm', [

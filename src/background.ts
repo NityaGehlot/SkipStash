@@ -3,6 +3,7 @@ import { connectCloud } from './cloud.ts';
 import { isBlocked } from './match.ts';
 import { createQueue, line } from './queue.ts';
 import { SITE } from './site.ts';
+import { sponsorTimes } from './sponsorTimes.ts';
 import { cleanPrefs, friendlyError } from './store.ts';
 import { CHECK_EVERY, pendingUpdate, readUpdate } from './update.ts';
 import type { CapturedAd, Preferences, SavedAd, Stash } from './types.ts';
@@ -214,6 +215,11 @@ chrome.runtime.onMessage.addListener((msg, sender, reply) => {
     if (!sender.url?.startsWith('https://www.youtube.com/')) return;
     adSeen(msg.ad).catch(() => undefined).then(() => reply({ ok: true }));
     return true; // keeps the worker awake until the ad is saved
+  }
+  if (msg?.type === 'sponsors') {
+    if (!sender.url?.startsWith('https://www.youtube.com/') || !/^[\w-]{11}$/.test(String(msg.video))) return;
+    chrome.storage.local.get('sponsors').then(s => (s.sponsors === true ? sponsorTimes(String(msg.video)) : [])).then(parts => reply({ parts }), () => reply({}));
+    return true;
   }
   if (msg?.type === 'started') {
     checkQuietly();

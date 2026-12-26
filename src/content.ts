@@ -4,6 +4,8 @@ import { keepMode, lastMode } from './mode.ts';
 import { CHECK_EVERY } from './update.ts';
 import { AD_PLAYING_CLASSES, PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS, VIDEO } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
+import { createSponsorSkipper } from './youtube/sponsors.ts';
+import type { Part } from './sponsorTimes.ts';
 
 const lastTime = lastMode();
 
@@ -12,6 +14,7 @@ let enabled = lastTime !== null;
 let shorts = true;
 /** Leave ads alone until YouTube's Skip button appears. */
 let wait = lastTime === 'wait';
+let sponsors = false;
 let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
@@ -22,11 +25,12 @@ const effect = (s: Record<string, unknown>) =>
   s.enabled === false ? 'off' : [s.wait === true ? 'wait' : s.shorts !== false, s.saving !== false].join();
 let loadedWith: string | undefined;
 
-chrome.storage.local.get([...SETTINGS, 'signedIn']).then(s => {
+chrome.storage.local.get([...SETTINGS, 'sponsors', 'signedIn']).then(s => {
   loadedWith = effect(s);
   enabled = s.enabled !== false;
   shorts = s.shorts !== false;
   wait = s.wait === true;
+  sponsors = s.sponsors === true;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
   remember();
@@ -37,6 +41,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes.enabled) enabled = changes.enabled.newValue !== false;
   if (changes.shorts) shorts = changes.shorts.newValue !== false;
   if (changes.wait) wait = changes.wait.newValue === true;
+  if (changes.sponsors) sponsors = changes.sponsors.newValue === true;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
   remember();
@@ -83,6 +88,19 @@ function attach() {
 }
 attach();
 setInterval(attach, 500);
+
+const sponsorSkipper = createSponsorSkipper({
+  page: document,
+  on: () => enabled && sponsors,
+  videoId: () => (location.pathname === '/watch' ? new URLSearchParams(location.search).get('v') : null),
+  look: async video => {
+    const answer = await chrome.runtime.sendMessage({ type: 'sponsors', video }) as { parts?: Part[] } | undefined;
+    if (!answer?.parts) throw new Error('No answer');
+    return answer.parts;
+  },
+  now: Date.now,
+});
+setInterval(sponsorSkipper.check, 500);
 
 // Lets the background worker tell which YouTube tabs SkipStash is working in, and wakes it for its daily look for a newer version.
 // Settings pages ask whether this tab still follows older settings, and refresh it if the person says so.

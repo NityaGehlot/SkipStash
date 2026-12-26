@@ -1,7 +1,10 @@
 {
-  "version": "0.16.0",
-  "news": "When a changed setting needs YouTube refreshed, SkipStash now offers to do it for you.",
+  "version": "0.17.0",
+  "news": "SkipStash can now jump past sponsored parts inside videos. Turn it on in Settings.",
   "releases": [
+    { "version": "0.17.0", "changes": [
+      { "title": "Skip sponsored parts", "text": "Jump past paid promotions inside videos, with Undo if you want to watch one. It’s off until you turn it on in Settings." }
+    ] },
     { "version": "0.16.0", "changes": [
       { "title": "YouTube, refreshed for you", "text": "Change how ads are skipped or saved, and SkipStash offers to refresh the YouTube tabs you have open. Videos pick up where they were." }
     ] },

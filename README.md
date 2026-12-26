@@ -4,6 +4,7 @@ A browser extension that skips YouTube ads for you, on videos and in Shorts, and
 
 - **Skips ads on videos** in Chrome, Edge and Brave. No account needed.
 - **Skips ads in YouTube Shorts** too, by removing them from the feed, so they never come up while you scroll.
+- **Skips sponsored parts** inside videos, if you turn that on.
 - **Stashes skipped video ads** when you're signed in: title, picture, link and how often you've seen each one.
 - **Sorts them by your interests** into "For you" and "Everything else".
 
@@ -29,9 +30,14 @@ SkipStash looks for new versions once a day and whenever you open its popup, pag
 
 Skipping works right away, on videos and in Shorts, with no account.
 
+### Skip sponsored parts
+
+Turn on **Settings** → **Skipping** → **Skip sponsored parts** to jump past paid promotions inside videos. A note says how much was skipped, with **Undo**. Each part is
+skipped once, so you can go back to it. The times come from viewers, through [SponsorBlock](https://sponsor.ajay.app), so videos nobody has marked play as normal.
+
 ### If YouTube warns you about ad blockers
 
-Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then changes nothing in YouTube's page. Ads play as
+Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then press **Refresh YouTube** if SkipStash offers it. SkipStash then changes nothing in YouTube's page, apart from the note about a skipped sponsor if you use that. Ads play as
 normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button, and ads in Shorts, play in full, and
 an ad's closing card may show for a few seconds. With an account, ads can still be saved. YouTube can still notice that ads are cut short, so this makes a warning less likely, not impossible.
 
@@ -97,6 +103,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | `src/youtube/selectors.ts` | How SkipStash recognizes ads on YouTube's page |
 | `src/page.ts` | Decides whether anything runs inside YouTube's own page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
+| `src/sponsorTimes.ts`, `src/youtube/sponsors.ts` | Looking up sponsored parts, and jumping past them |
 | `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
 | `src/dialog.ts` | The questions SkipStash asks before deleting, or before turning on pictures |
 | `src/topics.ts`, `src/brands.ts` | The interests, and the words and brands behind them |
@@ -136,3 +143,8 @@ npm run test:all
 These use an imitation of YouTube's player, so check a few real ads, and some Shorts, too after changing how skipping works.
 
 See [PRIVACY.md](PRIVACY.md) for what is stored.
+
+## Credits
+
+Sponsor times come from [SponsorBlock](https://sponsor.ajay.app), used under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+That license doesn't allow commercial use, so selling SkipStash would need SponsorBlock's permission or this feature removed.
