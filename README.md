@@ -29,6 +29,12 @@ SkipStash looks for new versions once a day and whenever you open its popup, pag
 
 Skipping works right away, on videos and in Shorts, with no account.
 
+### If YouTube warns you about ad blockers
+
+Turn on **Settings** → **Skipping** → **Wait for the Skip button**, then refresh YouTube. SkipStash then changes nothing in YouTube's page. Ads play as
+normal until YouTube's own Skip button appears, and SkipStash moves them to their end. Ads without a Skip button, and ads in Shorts, play in full, and
+an ad's closing card may show for a few seconds. With an account, ads can still be saved. YouTube can still notice that ads are cut short, so this makes a warning less likely, not impossible.
+
 ## Save the ads you skip
 
 Press the SkipStash button in your browser's toolbar (it may be under the puzzle-piece icon), then:
@@ -87,6 +93,7 @@ After a change, press the reload arrow on SkipStash in the extensions page, then
 | Where | What |
 |---|---|
 | `src/youtube/selectors.ts` | How SkipStash recognizes ads on YouTube's page |
+| `src/page.ts` | Decides whether anything runs inside YouTube's own page |
 | `src/youtube/skipper.ts` | Muting, skipping and giving the sound back |
 | `src/pictures.ts` | Finds a company's picture on its website, once that's allowed |
 | `src/dialog.ts` | The questions SkipStash asks before deleting, or before turning on pictures |

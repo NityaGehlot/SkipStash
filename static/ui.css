@@ -104,6 +104,7 @@ form label + input, form label + .reveal, form label + .tags { margin-top: 6px; 
 .popup .hero .setting { margin-bottom: 24px; }
 .popup .hero h1 { font-size: 26px; margin-bottom: 5px; }
 .popup .hero:not(.paused) .hint { color: #ffffffd9; }
+.popup #warned { margin-top: 20px; } .popup #warned a { color: inherit; font-weight: 600; }
 .popup .hero [role=switch][aria-checked=true] { background: #fff; }
 .popup .hero [role=switch][aria-checked=true]::before { background: var(--green); }
 .popup .hero:not(.paused) .timeline { background: #ffffff4d; }

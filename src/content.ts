@@ -1,23 +1,25 @@
 // Runs on youtube.com: finds the player and skips its ads.
 import type { CapturedAd } from './types.ts';
+import { keepMode, lastMode } from './mode.ts';
 import { CHECK_EVERY } from './update.ts';
 import { PLAYER, RELOAD, REMOVE, REMOVE_UNSAVEABLE, SHORTS } from './youtube/selectors.ts';
 import { createSkipper } from './youtube/skipper.ts';
 
-/** What was on last time: 'skip' or 'save'. The first video can start before the settings are read, so YouTube's page keeps this. */
-const MODE = 'skipstash-mode';
-const lastTime = (() => { try { return localStorage.getItem(MODE); } catch { return null; } })();
+const lastTime = lastMode();
 
 // Until the settings are read:
 let enabled = lastTime !== null;
 let shorts = true;
+/** Leave ads alone until YouTube's Skip button appears. */
+let wait = lastTime === 'wait';
 let signedIn = lastTime === 'save';
 let saving = true;
 let attached: { player: HTMLElement; skipper: ReturnType<typeof createSkipper> } | null = null;
 
-chrome.storage.local.get(['enabled', 'shorts', 'signedIn', 'saving']).then(s => {
+chrome.storage.local.get(['enabled', 'shorts', 'wait', 'signedIn', 'saving']).then(s => {
   enabled = s.enabled !== false;
   shorts = s.shorts !== false;
+  wait = s.wait === true;
   signedIn = s.signedIn === true;
   saving = s.saving !== false;
   remember();
@@ -27,6 +29,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local') return;
   if (changes.enabled) enabled = changes.enabled.newValue !== false;
   if (changes.shorts) shorts = changes.shorts.newValue !== false;
+  if (changes.wait) wait = changes.wait.newValue === true;
   if (changes.signedIn) signedIn = changes.signedIn.newValue === true;
   if (changes.saving) saving = changes.saving.newValue !== false;
   remember();
@@ -34,12 +37,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 const collecting = () => signedIn && saving;
-function remember() {
-  try {
-    if (enabled) localStorage.setItem(MODE, collecting() ? 'save' : 'skip');
-    else localStorage.removeItem(MODE);
-  } catch { /* storage is blocked, so the first ad may be skipped rather than removed */ }
-}
+const remember = () => keepMode(!enabled ? null : wait ? 'wait' : collecting() ? 'save' : 'skip');
 
 function send(msg: object) {
   try {
@@ -49,14 +47,14 @@ function send(msg: object) {
   }
 }
 
-document.addEventListener(SHORTS, e => { if (enabled && shorts) e.preventDefault(); });
+document.addEventListener(SHORTS, e => { if (enabled && shorts && !wait) e.preventDefault(); });
 
 document.addEventListener(REMOVE, e => {
-  if (!enabled || collecting()) return;
+  if (!enabled || wait || collecting()) return;
   e.preventDefault();
   notCollecting();
 });
-document.addEventListener(REMOVE_UNSAVEABLE, e => { if (enabled) e.preventDefault(); });
+document.addEventListener(REMOVE_UNSAVEABLE, e => { if (enabled && !wait) e.preventDefault(); });
 /** Has the background worker check that nothing should be saved, in case this tab is out of date. */
 const notCollecting = () => send({ type: 'notCollecting' });
 
@@ -73,7 +71,7 @@ function attach() {
   attached?.skipper.stop();
   attached = player && {
     player,
-    skipper: createSkipper({ player, enabled: () => enabled, collect: collecting, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: notCollecting, now: Date.now, restart }),
+    skipper: createSkipper({ player, enabled: () => enabled, wait: () => wait, collect: collecting, onAd: (ad: CapturedAd) => send({ type: 'ad', ad }), onNotCollecting: notCollecting, now: Date.now, restart }),
   };
 }
 attach();

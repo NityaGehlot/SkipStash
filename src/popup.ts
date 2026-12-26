@@ -4,10 +4,12 @@ const toggle = $<HTMLButtonElement>('enabled');
 const note = $('note');
 
 let shorts = true;
+let wait = false;
 function showEnabled(on: boolean) {
   toggle.setAttribute('aria-checked', String(on));
   $('state').textContent = on ? 'Skipping ads' : 'Not skipping';
-  $('stateHint').textContent = on && !shorts ? 'Ads on videos are skipped. Ads in Shorts aren’t.' : on ? 'YouTube ads are skipped, including in Shorts.' : 'YouTube ads show as normal, including in Shorts.';
+  $('stateHint').textContent = on && wait ? 'Ads end once YouTube’s Skip button appears.' : on && !shorts ? 'Ads on videos are skipped. Ads in Shorts aren’t.' : on ? 'YouTube ads are skipped, including in Shorts.' : 'YouTube ads show as normal, including in Shorts.';
+  $('warned').hidden = !on || wait;
   $('hero').classList.toggle('paused', !on);
 }
 toggle.onclick = async () => {
@@ -31,7 +33,7 @@ async function showAccount() {
 
 $('signOut').onclick = () => run($('signOut'), note, async () => { await ask({ type: 'signOut' }); await showAccount(); });
 
-chrome.storage.local.get(['enabled', 'shorts']).then(s => { shorts = s.shorts !== false; showEnabled(s.enabled !== false); });
+chrome.storage.local.get(['enabled', 'shorts', 'wait']).then(s => { shorts = s.shorts !== false; wait = s.wait === true; showEnabled(s.enabled !== false); });
 linkToSite();
 void run(null, note, showAccount);
 void watchOldTabs(note);

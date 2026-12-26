@@ -158,6 +158,31 @@ test('if YouTube wrongly thinks saving is off, it corrects itself and saves the 
   }
 });
 
+test('waiting for the Skip button leaves YouTube’s page alone, and still saves ads', async () => {
+  const settings = await b.open('settings.html');
+  await settings.getByRole('switch', { name: 'Wait for the Skip button' }).click();
+  await settings.locator('#wait[aria-checked=true]').waitFor();
+  assert.ok(await settings.getByRole('switch', { name: 'Skip ads in Shorts' }).isDisabled());
+  await noticed();
+  const page = await fakeYouTube(b.context, [{ title: 'Patient Pans', site: 'pans.example.com', skippable: true, after: 2500 }]);
+  assert.ok(await page.evaluate(() => /native code/.test(String(window.fetch)) && 'value' in Object.getOwnPropertyDescriptor(window, 'ytInitialPlayerResponse')!));
+  await page.waitForTimeout(1200);
+  const early = await state(page);
+  assert.deepEqual(early.log, ['ad Patient Pans']);
+  assert.equal(early.muted, false);
+  assert.ok(early.time < 3, `ad at ${early.time}`);
+  await page.waitForFunction(() => (window as any).log.includes('card'));
+  assert.deepEqual((await state(page)).log.slice(0, 3), ['ad Patient Pans', 'skip offered', 'card']);
+  await page.waitForFunction(() => (window as any).log.includes('video'));
+  await page.close();
+  let titles: string[] = [];
+  for (let i = 0; i < 30 && !titles.includes('Patient Pans'); i++) { await settings.waitForTimeout(100); titles = (await ask(settings, { type: 'listAds' })).ads.map((a: any) => a.title); }
+  assert.ok(titles.includes('Patient Pans'));
+  await (await b.open('popup.html')).getByText('Ads end once YouTube’s Skip button appears.').waitFor();
+  await settings.getByRole('switch', { name: 'Wait for the Skip button' }).click();
+  await settings.locator('#wait[aria-checked=false]').waitFor();
+});
+
 test('switched off, ads play normally', async () => {
   const popup = await b.open('popup.html');
   await popup.getByRole('switch', { name: 'Skip ads' }).click();

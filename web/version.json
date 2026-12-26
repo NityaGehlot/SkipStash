@@ -1,7 +1,10 @@
 {
-  "version": "0.14.0",
-  "news": "Update pages now show what changed in every version, and which one you have.",
+  "version": "0.15.0",
+  "news": "If YouTube warns you about ad blockers, there’s now a backup: skip ads once the Skip button appears.",
   "releases": [
+    { "version": "0.15.0", "changes": [
+      { "title": "A backup way to skip", "text": "If YouTube warns you about ad blockers, turn on Wait for the Skip button in Settings. Ads end as soon as YouTube offers to skip them." }
+    ] },
     { "version": "0.14.0", "changes": [
       { "title": "Every version in one place", "text": "See what changed in every version, and which one you have." },
       { "title": "Calmer notices", "text": "They match the rest of SkipStash and no longer look like warnings." }

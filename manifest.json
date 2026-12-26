@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SkipStash",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Skips YouTube ads, including in Shorts, and stashes the ones worth seeing later.",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
@@ -16,7 +16,7 @@
   "content_scripts": [
     { "matches": ["https://www.youtube.com/*"], "js": ["content.js"], "run_at": "document_start" },
     { "matches": ["https://nityagehlot.github.io/SkipStash/*"], "js": ["bridge.js"], "run_at": "document_start" },
-    { "matches": ["https://www.youtube.com/*"], "js": ["reload.js", "shorts.js"], "run_at": "document_start", "world": "MAIN" }
+    { "matches": ["https://www.youtube.com/*"], "js": ["page.js"], "run_at": "document_start", "world": "MAIN" }
   ],
   "action": { "default_popup": "popup.html", "default_title": "SkipStash" },
   "icons": { "16": "icon16.png", "48": "icon48.png", "128": "icon128.png" }

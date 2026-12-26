@@ -17,14 +17,18 @@ const turn = (button: HTMLElement, on: boolean) => button.setAttribute('aria-che
 
 // Skipping
 async function showSkipping() {
-  const { enabled, shorts } = await chrome.storage.local.get(['enabled', 'shorts']);
+  const { enabled, shorts, wait } = await chrome.storage.local.get(['enabled', 'shorts', 'wait']);
   turn($('enabled'), enabled !== false);
-  turn($('shorts'), enabled !== false && shorts !== false);
-  $('shorts').toggleAttribute('disabled', enabled === false);
+  turn($('wait'), enabled !== false && wait === true);
+  $('wait').toggleAttribute('disabled', enabled === false);
+  turn($('shorts'), enabled !== false && wait !== true && shorts !== false);
+  $('shorts').toggleAttribute('disabled', enabled === false || wait === true);
+  $('skipHint').textContent = wait === true ? 'Video ads end as soon as YouTube lets you skip them.' : 'Ads on YouTube are muted and skipped for you.';
+  $('shortsHint').textContent = wait === true ? 'Shorts ads have no Skip button, so they show while you wait for it.' : 'Ads are taken out before you scroll to them.';
 }
-for (const name of ['enabled', 'shorts']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
+for (const name of ['enabled', 'wait', 'shorts']) $(name).onclick = () => chrome.storage.local.set({ [name]: !isOn($(name)) });
 chrome.storage.onChanged.addListener((changes, area) => { // also when changed in the popup
-  if (area === 'local' && (changes.enabled || changes.shorts)) void showSkipping();
+  if (area === 'local' && (changes.enabled || changes.wait || changes.shorts)) void showSkipping();
   if (area === 'local' && changes.showPictures) void picturesOn().then(on => turn($('pictures'), on)); // or in My Ads
 });
 void showSkipping();

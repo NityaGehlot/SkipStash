@@ -24,6 +24,8 @@ const RESTART_WAIT = 3000;
 type Options = {
   player: HTMLElement;
   enabled: () => boolean;
+  /** Whether to let an ad play, sound and all, until YouTube's Skip button appears. */
+  wait?: () => boolean;
   /** Whether to read ad details (only when signed in). */
   collect: () => boolean;
   onAd: (ad: CapturedAd) => void;
@@ -52,7 +54,7 @@ function findSkip(player: HTMLElement): HTMLElement | undefined {
   return known ?? [...player.querySelectorAll<HTMLElement>('button')].find(b => SKIP_WORDS.test(b.textContent?.trim() ?? '') && pressable(b));
 }
 
-export function createSkipper({ player, enabled, collect, onAd, now, onNotCollecting, readFor = READ_FOR, restart = () => false }: Options) {
+export function createSkipper({ player, enabled, wait = () => false, collect, onAd, now, onNotCollecting, readFor = READ_FOR, restart = () => false }: Options) {
   let sound: { video: HTMLVideoElement; wasMuted: boolean } | null = null;
   let current: Current | null = null;
   let reported = new Set<string>(); // during this ad break
@@ -134,11 +136,14 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
     if (!media || !enabled()) return finish();
     timer ??= setInterval(check, CHECK_EVERY);
 
-    if (sound?.video !== video) {
-      restoreSound();
-      sound = { video, wasMuted: video.muted };
+    if (wait()) restoreSound();
+    else {
+      if (sound?.video !== video) {
+        restoreSound();
+        sound = { video, wasMuted: video.muted };
+      }
+      video.muted = true;
     }
-    video.muted = true;
 
     if (settling && now() - restarts.at(-1)! < RESTART_WAIT) return;
     settling = false;
@@ -156,6 +161,11 @@ export function createSkipper({ player, enabled, collect, onAd, now, onNotCollec
 
     const button = findSkip(player);
     const loaded = Number.isFinite(media.duration) && media.duration > 0;
+    if (wait()) {
+      // Go straight to the ad's end. YouTube ignores presses made by programs, and takes note of them.
+      if (button && loaded && (current.first || now() - current.since >= NEXT_WAIT) && video.currentTime < media.duration) video.currentTime = media.duration;
+      return;
+    }
     const surelyAd = (button || media.duration <= LONGEST_UNSKIPPABLE) && (current.first || now() - current.since >= NEXT_WAIT);
     if (loaded && surelyAd && tryRestart()) return;
 

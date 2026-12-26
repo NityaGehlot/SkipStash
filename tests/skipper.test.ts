@@ -10,7 +10,7 @@ const LINK = (t: string) => `<button class="ytp-visit-advertiser-link">${t.toLow
 const TITLE = (t: string) => HEADLINE(t) + LINK(t);
 const SKIP = '<button class="ytp-skip-ad-button">Skip</button>';
 
-function setup(over: { enabled?: () => boolean; collect?: () => boolean; restart?: () => boolean; readFor?: number } = {}) {
+function setup(over: { enabled?: () => boolean; wait?: () => boolean; collect?: () => boolean; restart?: () => boolean; readFor?: number } = {}) {
   const doc = new JSDOM('<div id="movie_player"><video></video><div id="overlay"></div></div>').window.document;
   const player = doc.querySelector<HTMLElement>('#movie_player')!;
   const overlay = doc.querySelector('#overlay')!;
@@ -180,6 +180,38 @@ run('finds a Skip button YouTube has renamed, but not other buttons', {}, s => {
   assert.deepEqual(pressed, ['new-name']);
 });
 
+for (const collect of [true, false]) {
+  run(`waiting for Skip: the ad plays with its sound until the button shows, ${collect ? 'signed in' : 'signed out'}`, { wait: () => true, collect: () => collect, restart: () => assert.fail('restarted') }, s => {
+    s.startAd('ad1', TITLE('Acme') + SKIP.replace('<button', '<button style="display:none"'));
+    let clicks = 0;
+    const button = s.overlay.querySelector<HTMLElement>('.ytp-skip-ad-button')!;
+    button.addEventListener('click', () => clicks++);
+    s.tick(20);
+    assert.equal(s.media.currentTime, 0);
+    assert.equal(s.video.muted, false);
+    button.style.display = '';
+    s.tick();
+    assert.equal(s.media.currentTime, 15);
+    s.tick(10);
+    assert.equal(clicks, 0, 'YouTube takes note of presses made by programs');
+    assert.deepEqual(s.ads.map(a => a.title), collect ? ['Acme'] : []);
+    s.endAd(); s.tick();
+    assert.equal(s.media.currentTime, 42);
+  });
+}
+run('waiting for Skip: an ad without one plays in full', { wait: () => true }, s => {
+  s.startAd('ad1', TITLE('Acme')); s.tick(50);
+  assert.equal(s.media.currentTime, 0);
+});
+test('starting to wait in the middle of an ad gives the sound back', () => {
+  let wait = false;
+  const s = setup({ wait: () => wait });
+  s.startAd('ad1', TITLE('Acme')); s.tick(1);
+  assert.equal(s.video.muted, true);
+  wait = true; s.tick(1);
+  assert.equal(s.video.muted, false);
+  s.skipper.stop();
+});
 test('restarts the video instead of jumping, so no closing card comes up, but never endlessly', () => {
   let restarts = 0;
   const s = setup({ collect: () => false, restart: () => { restarts++; return true; } });

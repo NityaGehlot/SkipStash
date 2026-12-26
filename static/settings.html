@@ -42,11 +42,15 @@
           <h2>Skipping</h2>
           <div class="rows">
             <div class="setting">
-              <div><h3>Skip ads</h3><p class="hint">Ads on YouTube are muted and skipped for you.</p></div>
+              <div><h3>Skip ads</h3><p id="skipHint" class="hint">Ads on YouTube are muted and skipped for you.</p></div>
               <button id="enabled" type="button" role="switch" aria-checked="true" aria-label="Skip ads"></button>
             </div>
             <div class="setting">
-              <div><h3>Skip ads in Shorts</h3><p class="hint">Ads are taken out before you scroll to them.</p></div>
+              <div><h3>Wait for the Skip button</h3><p class="hint">A backup if YouTube warns you about ad blockers. Ads play until YouTube’s Skip button appears, then end. Ads without one play in full.</p></div>
+              <button id="wait" type="button" role="switch" aria-checked="false" aria-label="Wait for the Skip button"></button>
+            </div>
+            <div class="setting">
+              <div><h3>Skip ads in Shorts</h3><p id="shortsHint" class="hint">Ads are taken out before you scroll to them.</p></div>
               <button id="shorts" type="button" role="switch" aria-checked="true" aria-label="Skip ads in Shorts"></button>
             </div>
           </div>

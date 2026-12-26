@@ -72,7 +72,7 @@ export async function signUp(open: (n: string) => Promise<Page>, email = `u${Dat
 /** Asks the background worker something, as one of our own pages would. */
 export const ask = (page: Page, msg: object) => page.evaluate(m => (globalThis as any).chrome.runtime.sendMessage(m), msg) as Promise<any>;
 
-export type FakeAd = { title: string; site: string; skippable?: boolean };
+export type FakeAd = { title: string; site: string; skippable?: boolean; /** Milliseconds until its Skip button shows. */ after?: number };
 
 /**
  * An imitation of YouTube's player, using silent audio. As on YouTube, ads come from the description of the video that is
@@ -115,7 +115,7 @@ function next() {
   player.classList.add('ad-showing');
   overlay.innerHTML = '<div class="ytp-ad-avatar-lockup-card__headline"></div><button class="ytp-visit-advertiser-link"></button>';
   overlay.children[0].textContent = playing.title; overlay.children[1].textContent = playing.site;
-  if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = e => e.isTrusted && next(); overlay.append(b); }
+  if (playing.skippable) { const b = document.createElement('button'); b.className = 'ytp-skip-ad-button'; b.onclick = e => e.isTrusted && next(); const ad = playing; if (ad.after) { b.style.display = 'none'; setTimeout(() => { if (playing === ad) { b.style.display = ''; window.log.push('skip offered'); } }, ad.after); } overlay.append(b); }
   window.log.push('ad ' + playing.title); video.src = silence(30); video.play();
 }
 video.onended = () => { if (!playing) return; window.log.push('card'); const ad = playing; setTimeout(() => playing === ad && next(), 5000); };
